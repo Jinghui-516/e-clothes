@@ -36,7 +36,6 @@
             android:textStyle="bold"
             android:layout_marginEnd="12dp" />
 
-        <!-- 🌟 新增的設定按鈕 -->
         <ImageView
             android:id="@+id/btn_settings_page"
             android:layout_width="26dp"
@@ -123,20 +122,32 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackground"
-                        android:padding="4dp" />
+                        android:padding="2dp" />
+
+                    <!-- 🌟 新增：用來顯示 貼文數 | 好友數 的統計文字 -->
+                    <TextView
+                        android:id="@+id/tv_user_stats"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="貼文 0  |  好友 0"
+                        android:textColor="@color/brand_secondary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:padding="2dp" />
 
                     <TextView
                         android:id="@+id/birthdayTextView"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="2dp"
                         android:text="點擊設定生日與性別"
                         android:textColor="@color/brand_secondary"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackground"
-                        android:padding="4dp" />
+                        android:padding="2dp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -144,7 +155,7 @@
                 android:id="@+id/signatureTextView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="20dp"
                 android:padding="4dp"
                 android:text="點擊這裡編輯你的個性簽名..."
                 android:textColor="@color/text_primary"
@@ -155,17 +166,20 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="16dp"
                 android:background="@color/divider_line" />
 
+            <!-- 風格標籤區塊 -->
             <LinearLayout
+                android:id="@+id/layout_styles_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tv_styles_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -190,26 +204,62 @@
                 android:id="@+id/chipGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:chipSpacingHorizontal="10dp"
-                app:chipSpacingVertical="6dp"
+                android:layout_marginTop="8dp"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="4dp"
                 app:singleLine="false" />
 
+            <!-- 歷史穿搭標題 -->
             <TextView
+                android:id="@+id/tv_posts_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="16dp"
                 android:text="我的歷史穿搭"
                 android:textColor="@color/brand_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
+            <!-- 貼文牆 RecyclerView -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_personal_grid"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:nestedScrollingEnabled="false" />
+
+            <!-- IG 風格私人帳號提示區塊 (預設隱藏) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:id="@+id/layout_private_lock"
+                android:layout_height="180dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:src="@android:drawable/ic_secure"
+                    app:tint="@color/brand_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="這是一個私人帳號"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="關注此帳號以查看他們的相片。"
+                    android:textColor="@color/brand_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>

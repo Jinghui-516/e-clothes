@@ -42,6 +42,20 @@
         <View android:layout_width="32dp" android:layout_height="32dp"/>
     </LinearLayout>
 
+    <!-- 🌟 新增的好友邀請按鈕 (預設隱藏，有邀請才會出現) -->
+    <Button
+        android:id="@+id/btn_view_requests"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="0dp"
+        android:backgroundTint="#9C171E"
+        android:text="查看好友邀請 (0)"
+        android:textColor="#FFFFFF"
+        android:visibility="gone"
+        app:cornerRadius="8dp"/>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -49,7 +63,6 @@
         android:padding="16dp"
         android:gravity="center_vertical">
 
-        <!-- 🌟 修改 1：將 ID 改為 et_search_username，並修改提示文字 (hint) -->
         <EditText
             android:id="@+id/et_search_username"
             android:layout_width="0dp"
@@ -118,7 +131,6 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- 🌟 修改 2：抓到漏網之魚！將寫死的顏色換成 @color/divider_line -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

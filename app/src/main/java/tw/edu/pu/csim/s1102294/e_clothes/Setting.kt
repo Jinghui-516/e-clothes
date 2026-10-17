@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 
 class Setting : AppCompatActivity() {
 
@@ -22,9 +23,8 @@ class Setting : AppCompatActivity() {
 
     // 🌟 開關元件
     private lateinit var switchNotification: SwitchCompat
-    private lateinit var switchPublic: SwitchCompat
+    private lateinit var switchPrivate: SwitchCompat // 改為私人帳號開關
 
-    // 對話框元件
     private lateinit var dialogDeleteOverlay: FrameLayout
     private lateinit var btnCancelDelete: TextView
     private lateinit var btnConfirmDelete: TextView
@@ -36,36 +36,27 @@ class Setting : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_setting)
 
-        // 1. 綁定一般元件
         btnBack = findViewById(R.id.btn_back)
         layoutChangePassword = findViewById(R.id.layout_change_password)
         layoutLogout = findViewById(R.id.layout_logout)
         layoutDeleteAccount = findViewById(R.id.layout_delete_account)
 
-        // 2. 綁定開關元件
         switchNotification = findViewById(R.id.switch_notification)
-        switchPublic = findViewById(R.id.switch_public)
+        switchPrivate = findViewById(R.id.switch_private)
 
-        // 3. 綁定刪除對話框元件
         dialogDeleteOverlay = findViewById(R.id.dialog_delete_overlay)
         btnCancelDelete = findViewById(R.id.btn_cancel_delete)
         btnConfirmDelete = findViewById(R.id.btn_confirm_delete)
 
-        // 4. 讀取使用者原本在 Firebase 上的開關設定
+        // 讀取設定
         loadUserSettings()
 
-        // 5. 返回上一頁
-        btnBack.setOnClickListener {
-            finish()
-        }
+        btnBack.setOnClickListener { finish() }
 
-        // 6. 跳轉至修改密碼頁面
         layoutChangePassword.setOnClickListener {
-            val intent = Intent(this, change_password::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, change_password::class.java))
         }
 
-        // 7. 登出帳號
         layoutLogout.setOnClickListener {
             auth.signOut()
             Toast.makeText(this, "已登出 e-fit 帳號", Toast.LENGTH_SHORT).show()
@@ -75,54 +66,45 @@ class Setting : AppCompatActivity() {
             finish()
         }
 
-        // 8. 點擊刪除帳號，顯示專屬對話框
-        layoutDeleteAccount.setOnClickListener {
-            dialogDeleteOverlay.visibility = View.VISIBLE
+        layoutDeleteAccount.setOnClickListener { dialogDeleteOverlay.visibility = View.VISIBLE }
+        btnCancelDelete.setOnClickListener { dialogDeleteOverlay.visibility = View.GONE }
+        btnConfirmDelete.setOnClickListener { deleteUserAccountAndPosts() }
+
+        // 🌟 監聽「私人帳號」開關切換
+        switchPrivate.setOnCheckedChangeListener { _, isChecked ->
+            val msg = if (isChecked) "已切換為私人帳號，加好友需要經過同意" else "已切換為公開帳號，任何人皆可加好友"
+            updateUserSetting("isPrivate", isChecked, msg)
         }
 
-        // 9. 取消刪除 (隱藏對話框)
-        btnCancelDelete.setOnClickListener {
-            dialogDeleteOverlay.visibility = View.GONE
-        }
-
-        // 10. 確定刪除 (先刪除發布過的貼文，再刪除帳號)
-        btnConfirmDelete.setOnClickListener {
-            deleteUserAccountAndPosts()
-        }
-
-        // 11. 監聽「推播通知」開關切換
         switchNotification.setOnCheckedChangeListener { _, isChecked ->
             updateUserSetting("notificationsEnabled", isChecked, "已更新推播通知設定")
         }
-
-        // 12. 監聽「公開帳號」開關切換
-        switchPublic.setOnCheckedChangeListener { _, isChecked ->
-            updateUserSetting("isPublic", isChecked, "已更新公開帳號設定")
-        }
     }
 
-    // 從 Firestore 讀取使用者的通知與公開設定
+    // 🌟 從正確的路徑讀取：集合(email) -> 文件("個人資料")
     private fun loadUserSettings() {
-        val userId = auth.currentUser?.uid ?: return
+        val email = auth.currentUser?.email ?: return
 
-        db.collection("users").document(userId).get()
+        db.collection(email).document("個人資料").get()
             .addOnSuccessListener { document ->
                 if (document.exists()) {
+                    // 如果沒有設定過，預設為 false (公開)
+                    val isPrivate = document.getBoolean("isPrivate") ?: false
                     val isNotificationEnabled = document.getBoolean("notificationsEnabled") ?: true
-                    val isPublicEnabled = document.getBoolean("isPublic") ?: true
 
+                    switchPrivate.isChecked = isPrivate
                     switchNotification.isChecked = isNotificationEnabled
-                    switchPublic.isChecked = isPublicEnabled
                 }
             }
     }
 
-    // 更新單一設定到 Firestore
+    // 🌟 更新設定：使用 SetOptions.merge() 確保不會洗掉原本的暱稱或大頭貼
     private fun updateUserSetting(field: String, value: Boolean, successMessage: String) {
-        val userId = auth.currentUser?.uid ?: return
+        val email = auth.currentUser?.email ?: return
+        val data = hashMapOf<String, Any>(field to value)
 
-        db.collection("users").document(userId)
-            .update(field, value)
+        db.collection(email).document("個人資料")
+            .set(data, SetOptions.merge())
             .addOnSuccessListener {
                 Toast.makeText(this, successMessage, Toast.LENGTH_SHORT).show()
             }
@@ -131,7 +113,6 @@ class Setting : AppCompatActivity() {
             }
     }
 
-    // 刪除帳號與關聯貼文的完整邏輯
     private fun deleteUserAccountAndPosts() {
         val user = auth.currentUser
         val email = user?.email

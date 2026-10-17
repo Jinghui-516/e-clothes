@@ -34,6 +34,7 @@ import tw.edu.pu.csim.s1120336.e_fit.Setting
 class Personal_Page : AppCompatActivity() {
 
     private lateinit var nameTextView: TextView
+    private lateinit var tvUserStats: TextView // 🌟 統計數據文字 (貼文 | 好友)
     private lateinit var birthdayTextView: TextView
     private lateinit var signatureTextView: TextView
     private lateinit var circularImageView: ShapeableImageView
@@ -42,6 +43,11 @@ class Personal_Page : AppCompatActivity() {
     private lateinit var btnEditTags: ImageView
     private lateinit var btnSettingsPage: ImageView
     private lateinit var ivCamera: ImageView
+
+    private lateinit var layoutStylesHeader: LinearLayout
+    private lateinit var tvStylesTitle: TextView
+    private lateinit var tvPostsTitle: TextView
+    private lateinit var layoutPrivateLock: LinearLayout
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
@@ -62,6 +68,7 @@ class Personal_Page : AppCompatActivity() {
         targetEmail = intent.getStringExtra("TARGET_EMAIL") ?: auth.currentUser?.email ?: ""
 
         nameTextView = findViewById(R.id.nameTextView)
+        tvUserStats = findViewById(R.id.tv_user_stats) // 🌟 綁定統計數據元件
         birthdayTextView = findViewById(R.id.birthdayTextView)
         signatureTextView = findViewById(R.id.signatureTextView)
         circularImageView = findViewById(R.id.circularImageView)
@@ -71,12 +78,18 @@ class Personal_Page : AppCompatActivity() {
         btnSettingsPage = findViewById(R.id.btn_settings_page)
         ivCamera = findViewById(R.id.iv_camera)
 
+        layoutStylesHeader = findViewById(R.id.layout_styles_header)
+        tvStylesTitle = findViewById(R.id.tv_styles_title)
+        tvPostsTitle = findViewById(R.id.tv_posts_title)
+        layoutPrivateLock = findViewById(R.id.layout_private_lock)
+
         rvPersonalGrid.layoutManager = GridLayoutManager(this, 3)
 
         val isMe = (targetEmail == auth.currentUser?.email)
         if (isMe) {
             ivCamera.visibility = View.VISIBLE
             btnSettingsPage.visibility = View.VISIBLE
+            btnEditTags.visibility = View.VISIBLE
             btnSettingsPage.setOnClickListener {
                 startActivity(Intent(this, Setting::class.java))
             }
@@ -94,7 +107,6 @@ class Personal_Page : AppCompatActivity() {
             btnEditTags.visibility = View.GONE
             btnSettingsPage.visibility = View.GONE
 
-            // 🌟 確保看別人的時候，自介跟名字絕對不能被點擊修改
             nameTextView.isClickable = false
             signatureTextView.isClickable = false
             birthdayTextView.isClickable = false
@@ -102,10 +114,69 @@ class Personal_Page : AppCompatActivity() {
 
         fetchUserData(targetEmail)
         loadUserStyles(targetEmail)
-        fetchMyHistoryPosts(targetEmail, isMe)
-
-        // 🌟 將 isMe 傳入，讓導覽列知道目前處於誰的主頁
+        loadUserStats(targetEmail) // 🌟 載入統計數據 (好友數與貼文數)
+        checkPrivacyAndLoadPosts(targetEmail, isMe)
         setupNavigation(isMe)
+    }
+
+    // 🌟 計算並顯示「貼文數」與「好友數」
+    private fun loadUserStats(email: String) {
+        // 1. 取得好友數
+        db.collection(email).document("friends").get().addOnSuccessListener { doc ->
+            val friendsList = if (doc.exists()) {
+                doc.get("list") as? List<*> ?: emptyList<Any>()
+            } else {
+                emptyList<Any>()
+            }
+            val friendCount = friendsList.size
+
+            // 2. 取得貼文數
+            db.collection("AllPosts").whereEqualTo("userEmail", email).get()
+                .addOnSuccessListener { postsSnapshot ->
+                    val postCount = postsSnapshot.size()
+
+                    // 更新 UI 顯示
+                    tvUserStats.text = "貼文 $postCount  |  好友 $friendCount"
+                }
+        }
+    }
+
+    private fun checkPrivacyAndLoadPosts(email: String, isMe: Boolean) {
+        if (isMe) {
+            tvPostsTitle.visibility = View.VISIBLE
+            rvPersonalGrid.visibility = View.VISIBLE
+            layoutPrivateLock.visibility = View.GONE
+            fetchMyHistoryPosts(email, isMe)
+            return
+        }
+
+        val myEmail = auth.currentUser?.email ?: return
+
+        db.collection(email).document("個人資料").get().addOnSuccessListener { doc ->
+            val isPrivate = doc.getBoolean("isPrivate") ?: false
+
+            if (isPrivate) {
+                db.collection(email).document("friends").get().addOnSuccessListener { friendsDoc ->
+                    val friendsList = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
+
+                    if (friendsList.contains(myEmail)) {
+                        tvPostsTitle.visibility = View.VISIBLE
+                        rvPersonalGrid.visibility = View.VISIBLE
+                        layoutPrivateLock.visibility = View.GONE
+                        fetchMyHistoryPosts(email, isMe)
+                    } else {
+                        tvPostsTitle.visibility = View.GONE
+                        rvPersonalGrid.visibility = View.GONE
+                        layoutPrivateLock.visibility = View.VISIBLE
+                    }
+                }
+            } else {
+                tvPostsTitle.visibility = View.VISIBLE
+                rvPersonalGrid.visibility = View.VISIBLE
+                layoutPrivateLock.visibility = View.GONE
+                fetchMyHistoryPosts(email, isMe)
+            }
+        }
     }
 
     private fun fetchMyHistoryPosts(email: String, isMe: Boolean) {
@@ -115,8 +186,6 @@ class Personal_Page : AppCompatActivity() {
             .addSnapshotListener { snapshot, error ->
 
                 if (error != null) {
-                    Toast.makeText(this@Personal_Page, "⚠️ 缺少Firebase排序索引，啟用備用讀取模式！", Toast.LENGTH_LONG).show()
-
                     db.collection("AllPosts")
                         .whereEqualTo("userEmail", email)
                         .get()
@@ -140,9 +209,10 @@ class Personal_Page : AppCompatActivity() {
     }
 
     private fun loadUserStyles(email: String) {
-        db.collection(email).document("profile").get().addOnSuccessListener { doc ->
+        db.collection(email).document("profile").addSnapshotListener { doc, error ->
+            if (error != null || doc == null || !doc.exists()) return@addSnapshotListener
             chipGroup.removeAllViews()
-            val styles = doc.get("myStyles") as? List<*> ?: return@addOnSuccessListener
+            val styles = doc.get("myStyles") as? List<*> ?: return@addSnapshotListener
             for (style in styles) {
                 val name = style.toString().replace("#", "")
                 val chip = Chip(this).apply {
@@ -150,12 +220,14 @@ class Personal_Page : AppCompatActivity() {
                     setTypeface(null, Typeface.BOLD)
                     chipCornerRadius = dpToPx(20f)
                     chipStrokeWidth = dpToPx(1f)
+
                     val color = when (name) {
-                        "可愛" -> "#FF35B2"
-                        "帥氣" -> "#1976D2"
-                        "日常" -> "#E65100"
-                        else -> "#6A1B9A"
+                        "可愛" -> "#D4A5A5"; "帥氣" -> "#7B8B8E"; "日常" -> "#B8A69E"; "韓系" -> "#C3B4A2"
+                        "日系" -> "#9EB2A0"; "街頭" -> "#696969"; "運動" -> "#849695"; "復古" -> "#9F8C95"
+                        "甜美" -> "#CD9A9A"; "簡約" -> "#A6ABB5"; "休閒" -> "#8A9A9A"; "氣質" -> "#B29A9A"
+                        "Y2K"  -> "#99A8B2"; else -> "#9E9E9E"
                     }
+
                     chipStrokeColor = ColorStateList.valueOf(Color.parseColor(color))
                     setTextColor(Color.parseColor(color))
                     setChipBackgroundColorResource(android.R.color.white)
@@ -167,7 +239,6 @@ class Personal_Page : AppCompatActivity() {
 
     private fun dpToPx(dp: Float): Float = dp * resources.displayMetrics.density
 
-    // 🌟 更新資料時，即時判斷是否為空字串並處理預設提示文字
     private fun showEditDialog(field: String, title: String, target: TextView) {
         var currentText = target.text.toString().replace("@", "")
         if (currentText == "✎ 點擊新增個人簡介..." || currentText == "這人很懶，什麼都沒留...") {
@@ -181,6 +252,7 @@ class Personal_Page : AppCompatActivity() {
                 db.collection(targetEmail).document("個人資料").update(field, v).addOnSuccessListener {
                     if (field == "使用者名稱") {
                         target.text = if (v.isEmpty()) "@未設定" else "@$v"
+                        db.collection("UserDirectory").document(targetEmail).set(hashMapOf("username" to v), com.google.firebase.firestore.SetOptions.merge())
                     } else if (field == "個性簽名" && v.isEmpty()) {
                         target.text = "✎ 點擊新增個人簡介..."
                     } else {
@@ -196,100 +268,70 @@ class Personal_Page : AppCompatActivity() {
             ref.downloadUrl.addOnSuccessListener { url ->
                 db.collection(targetEmail).document("個人資料").update("頭貼圖片", url.toString()).addOnSuccessListener {
                     Glide.with(this).load(url).into(circularImageView)
+                    db.collection("UserDirectory").document(targetEmail).set(hashMapOf("avatar" to url.toString()), com.google.firebase.firestore.SetOptions.merge())
                 }
             }
         }
     }
 
-    // 🌟 抓取資料時，如果自介是空的，給予相對應的提示
     private fun fetchUserData(email: String) {
         val isMe = (email == auth.currentUser?.email)
         db.collection(email).document("個人資料").get().addOnSuccessListener { doc ->
-            nameTextView.text = "@${doc.getString("使用者名稱") ?: "未設定"}"
+            val username = doc.getString("使用者名稱") ?: "未設定"
+            nameTextView.text = "@$username"
 
             val bio = doc.getString("個性簽名")
             if (bio.isNullOrEmpty()) {
-                signatureTextView.text = if (isMe) "✎ 點擊新增個人簡介..." else "這人很懶，什麼都沒留..."
+                signatureTextView.text = if (isMe) "✎ 點擊新增個人簡介..." else ""
             } else {
                 signatureTextView.text = bio
             }
 
-            birthdayTextView.text = doc.getString("生日") ?: "未設定"
-            doc.getString("頭貼圖片")?.let { Glide.with(this).load(it).into(circularImageView) }
+            birthdayTextView.text = doc.getString("生日") ?: ""
+            val avatar = doc.getString("頭貼圖片") ?: ""
+            if (avatar.isNotEmpty()) Glide.with(this).load(avatar).into(circularImageView)
+
+            if (isMe) {
+                val dirData = hashMapOf(
+                    "email" to email,
+                    "username" to username,
+                    "avatar" to avatar
+                )
+                db.collection("UserDirectory").document(email).set(dirData, com.google.firebase.firestore.SetOptions.merge())
+            }
         }
     }
 
-    // 🌟 接收 isMe 參數，設定正確的選取狀態與點擊邏輯
     private fun setupNavigation(isMe: Boolean) {
         val nav = findViewById<BottomNavigationView>(R.id.bottom_navigation)
-
-        // 看自己主頁時亮「個人」，看好友主頁時亮「社群」
-        if (isMe) {
-            nav.selectedItemId = R.id.nav_profile
-        } else {
-            nav.selectedItemId = R.id.nav_community
-        }
-
+        if (isMe) nav.selectedItemId = R.id.nav_profile else nav.selectedItemId = R.id.nav_community
         nav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_weather -> { startActivity(Intent(this, home::class.java)); finish(); true }
                 R.id.nav_wardrobe -> { startActivity(Intent(this, Wardrobe::class.java)); finish(); true }
                 R.id.nav_rank -> { startActivity(Intent(this, Rank::class.java)); finish(); true }
-                R.id.nav_community -> {
-                    startActivity(Intent(this, Match_home::class.java))
-                    finish()
-                    true
-                }
-                R.id.nav_profile -> {
-                    // 🌟 如果現在是看朋友的主頁，點擊個人按鈕就會「跳回自己的主頁」！
-                    if (!isMe) {
-                        startActivity(Intent(this, Personal_Page::class.java))
-                        finish()
-                    }
-                    true
-                }
+                R.id.nav_community -> { startActivity(Intent(this, Match_home::class.java)); finish(); true }
+                R.id.nav_profile -> { if (!isMe) { startActivity(Intent(this, Personal_Page::class.java)); finish() }; true }
                 else -> false
             }
         }
     }
 
-    inner class PersonalGridAdapter(
-        private val posts: List<Pair<String, String>>,
-        private val isMe: Boolean
-    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            object : RecyclerView.ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_personal_grid, parent, false)) {}
-
+    inner class PersonalGridAdapter(private val posts: List<Pair<String, String>>, private val isMe: Boolean) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = object : RecyclerView.ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_personal_grid, parent, false)) {}
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, pos: Int) {
             val docId = posts[pos].first
             val imageUrl = posts[pos].second
-
             Glide.with(holder.itemView.context).load(imageUrl).into(holder.itemView.findViewById(R.id.iv_grid_image))
-
             if (isMe) {
                 holder.itemView.setOnLongClickListener {
-                    AlertDialog.Builder(this@Personal_Page)
-                        .setTitle("刪除貼文")
-                        .setMessage("確定要刪除這篇歷史穿搭嗎？刪除後無法恢復喔！")
-                        .setPositiveButton("確定刪除") { _, _ ->
-                            db.collection("AllPosts").document(docId).delete()
-                                .addOnSuccessListener {
-                                    Toast.makeText(this@Personal_Page, "貼文已刪除！", Toast.LENGTH_SHORT).show()
-                                }
-                                .addOnFailureListener {
-                                    Toast.makeText(this@Personal_Page, "刪除失敗，請稍後再試", Toast.LENGTH_SHORT).show()
-                                }
-                        }
-                        .setNegativeButton("先留著", null)
-                        .show()
+                    AlertDialog.Builder(this@Personal_Page).setTitle("刪除貼文").setMessage("確定要刪除這篇歷史穿搭嗎？刪除後無法恢復喔！")
+                        .setPositiveButton("確定刪除") { _, _ -> db.collection("AllPosts").document(docId).delete().addOnSuccessListener { Toast.makeText(this@Personal_Page, "貼文已刪除！", Toast.LENGTH_SHORT).show() } }
+                        .setNegativeButton("先留著", null).show()
                     true
                 }
-            } else {
-                holder.itemView.setOnLongClickListener(null)
-            }
+            } else { holder.itemView.setOnLongClickListener(null) }
         }
-
         override fun getItemCount() = posts.size
     }
 }

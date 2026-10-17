@@ -82,7 +82,6 @@
             android:orientation="horizontal"
             android:paddingBottom="24dp">
 
-            <!-- 如果妳有自己的鎖頭圖示，可以替換 src -->
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -112,6 +111,7 @@
             android:layout_marginBottom="16dp"
             android:background="#EBE6E2" />
 
+        <!-- 🌟 這裡改成私人帳號與 switch_private 了！ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -119,7 +119,6 @@
             android:orientation="horizontal"
             android:paddingBottom="16dp">
 
-            <!-- 如果妳有自己的圖示，可以替換 src -->
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -130,11 +129,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:text="公開帳號"
+                android:text="私人帳號"
                 android:textColor="#556A7F"
                 android:textSize="16sp" />
             <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switch_public"
+                android:id="@+id/switch_private"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:theme="@style/Theme.Eclothes"/>
@@ -147,7 +146,6 @@
             android:orientation="horizontal"
             android:paddingBottom="24dp">
 
-            <!-- 如果妳有自己的圖示，可以替換 src -->
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -191,7 +189,6 @@
             android:orientation="horizontal"
             android:paddingBottom="16dp">
 
-            <!-- 如果妳有自己的圖示，可以替換 src -->
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -214,7 +211,6 @@
             android:orientation="horizontal"
             android:paddingBottom="16dp">
 
-            <!-- 如果妳有自己的圖示，可以替換 src -->
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -230,7 +226,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 🌟 神奇疊加層：紅色刪除確認對話框 (預設隱藏，點擊刪除時才會跳出) -->
+    <!-- 🌟 神奇疊加層：紅色刪除確認對話框 -->
     <FrameLayout
         android:id="@+id/dialog_delete_overlay"
         android:layout_width="match_parent"
@@ -257,7 +253,6 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <!-- 分隔線 -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
@@ -278,7 +273,6 @@
                     android:textColor="#556A7F"
                     android:textSize="16sp" />
 
-                <!-- 中間分隔線 -->
                 <View
                     android:layout_width="1dp"
                     android:layout_height="match_parent"

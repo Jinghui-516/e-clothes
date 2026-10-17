@@ -76,101 +76,79 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="請選取你想呈現在個人檔案的穿搭風格（可多選）："
+                android:text="請選取你想呈現在個人檔案的穿搭風格（最多可選 5 個）"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:layout_marginBottom="20dp"/>
 
+            <!-- 第 1 排：帥氣 / 可愛 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginBottom="12dp">
-
-                <Button
-                    android:id="@+id/handsome"
-                    android:layout_width="0dp"
-                    android:layout_height="50dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:text="#帥氣"
-                    android:textColor="#556A7F"
-                    android:backgroundTint="#EFEFEF"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    app:cornerRadius="8dp" />
-
-                <Button
-                    android:id="@+id/cute"
-                    android:layout_width="0dp"
-                    android:layout_height="50dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="8dp"
-                    android:text="#可愛"
-                    android:textColor="#556A7F"
-                    android:backgroundTint="#EFEFEF"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    app:cornerRadius="8dp" />
+                <Button android:id="@+id/handsome" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#帥氣" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/cute" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#可愛" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
             </LinearLayout>
 
+            <!-- 第 2 排：日常 / 休閒 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginBottom="12dp">
-
-                <Button
-                    android:id="@+id/daily"
-                    android:layout_width="0dp"
-                    android:layout_height="50dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:text="#日常"
-                    android:textColor="#556A7F"
-                    android:backgroundTint="#EFEFEF"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    app:cornerRadius="8dp" />
-
-                <Button
-                    android:id="@+id/easy"
-                    android:layout_width="0dp"
-                    android:layout_height="50dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="8dp"
-                    android:text="#休閒"
-                    android:textColor="#556A7F"
-                    android:backgroundTint="#EFEFEF"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    app:cornerRadius="8dp" />
+                <Button android:id="@+id/daily" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#日常" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/easy" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#休閒" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
             </LinearLayout>
 
+            <!-- 第 3 排：韓系 / 日系 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginBottom="12dp">
+                <Button android:id="@+id/korean" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#韓系" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/japanese" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#日系" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+            </LinearLayout>
 
-                <Button
-                    android:id="@+id/formal"
-                    android:layout_width="0dp"
-                    android:layout_height="50dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:text="#正式"
-                    android:textColor="#556A7F"
-                    android:backgroundTint="#EFEFEF"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    app:cornerRadius="8dp" />
+            <!-- 第 4 排：街頭 / 運動 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
+                <Button android:id="@+id/street" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#街頭" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/sport" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#運動" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+            </LinearLayout>
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="50dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="8dp" />
+            <!-- 第 5 排：復古 / 甜美 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
+                <Button android:id="@+id/vintage" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#復古" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/sweet" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#甜美" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+            </LinearLayout>
+
+            <!-- 第 6 排：簡約 / 氣質 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
+                <Button android:id="@+id/simple" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#簡約" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/elegant" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#氣質" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+            </LinearLayout>
+
+            <!-- 第 7 排：Y2K / 正式 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
+                <Button android:id="@+id/y2k" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="#Y2K" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
+                <Button android:id="@+id/formal" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginStart="8dp" android:text="#正式" android:textColor="#556A7F" android:backgroundTint="#EFEFEF" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="8dp" />
             </LinearLayout>
 
         </LinearLayout>

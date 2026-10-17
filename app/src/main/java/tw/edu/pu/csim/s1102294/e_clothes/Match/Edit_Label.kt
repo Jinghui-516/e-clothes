@@ -8,32 +8,37 @@ import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import tw.edu.pu.csim.s1120336.e_fit.Community.Personal_Page
 import tw.edu.pu.csim.s1120336.e_fit.R
 
 class Edit_Label : AppCompatActivity() {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-
-    // 🌟 用來存放使用者「目前勾選了哪些風格標籤」的清單
     private val selectedStyles = mutableListOf<String>()
 
     lateinit var finish: ImageView
     lateinit var previous: ImageView
 
-    // 宣告畫面上的風格按鈕
+    // 宣告所有風格按鈕
     lateinit var btnHandsome: Button
     lateinit var btnCute: Button
     lateinit var btnDaily: Button
     lateinit var btnEasy: Button
+    lateinit var btnKorean: Button
+    lateinit var btnJapanese: Button
+    lateinit var btnStreet: Button
+    lateinit var btnSport: Button
+    lateinit var btnVintage: Button
+    lateinit var btnSweet: Button
+    lateinit var btnSimple: Button
+    lateinit var btnElegant: Button
+    lateinit var btnY2k: Button
     lateinit var btnFormal: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_edit_label)
 
-        // 確保用戶已登入
         val currentUser = auth.currentUser
         if (currentUser == null) {
             Toast.makeText(this, "用戶未登入，請先登入", Toast.LENGTH_LONG).show()
@@ -46,53 +51,64 @@ class Edit_Label : AppCompatActivity() {
         btnCute = findViewById(R.id.cute)
         btnDaily = findViewById(R.id.daily)
         btnEasy = findViewById(R.id.easy)
+        btnKorean = findViewById(R.id.korean)
+        btnJapanese = findViewById(R.id.japanese)
+        btnStreet = findViewById(R.id.street)
+        btnSport = findViewById(R.id.sport)
+        btnVintage = findViewById(R.id.vintage)
+        btnSweet = findViewById(R.id.sweet)
+        btnSimple = findViewById(R.id.simple)
+        btnElegant = findViewById(R.id.elegant)
+        btnY2k = findViewById(R.id.y2k)
         btnFormal = findViewById(R.id.formal)
         finish = findViewById(R.id.finish)
         previous = findViewById(R.id.previous)
 
-        // 2. 🌟 先去雲端撈取使用者「原本就選過」的風格，讓按鈕維持選取狀態，體驗更貼心
+        // 2. 撈取雲端已有標籤並點亮
         loadExistingStyles()
 
-        // 3. 設定按鈕的點擊多選魔法（點第一次加入並變色，再點一次移出並復原）
+        // 3. 設定按鈕切換邏輯 (🌟 已經加入最多 5 個的限制)
         setupStyleButton(btnHandsome, "#帥氣")
         setupStyleButton(btnCute, "#可愛")
         setupStyleButton(btnDaily, "#日常")
         setupStyleButton(btnEasy, "#休閒")
+        setupStyleButton(btnKorean, "#韓系")
+        setupStyleButton(btnJapanese, "#日系")
+        setupStyleButton(btnStreet, "#街頭")
+        setupStyleButton(btnSport, "#運動")
+        setupStyleButton(btnVintage, "#復古")
+        setupStyleButton(btnSweet, "#甜美")
+        setupStyleButton(btnSimple, "#簡約")
+        setupStyleButton(btnElegant, "#氣質")
+        setupStyleButton(btnY2k, "#Y2K")
         setupStyleButton(btnFormal, "#正式")
 
-        // 4. 返回按鈕
-        previous.setOnClickListener {
-            finish() // 直接結束，回到個人資料頁面
-        }
-
-        // 5. 🌟 完成儲存按鈕：把多選完的清單一次打包存進個人 Profile 裡
-        finish.setOnClickListener {
-            saveStylesToFirebase()
-        }
+        previous.setOnClickListener { finish() }
+        finish.setOnClickListener { saveStylesToFirebase() }
     }
 
-    /**
-     * 🌟 核心多選切換邏輯：控制標籤選取、取消與視覺顏色變換
-     */
+    // 🌟 加入了數量限制的核心邏輯
     private fun setupStyleButton(button: Button, styleName: String) {
         button.setOnClickListener {
             if (selectedStyles.contains(styleName)) {
-                // 如果已經選過了 ➔ 移出選取清單
+                // 取消選取
                 selectedStyles.remove(styleName)
-                button.setBackgroundColor(Color.parseColor("#EFEFEF")) // 換回原本未選取的淡灰色
-                button.setTextColor(Color.parseColor("#4A3E3D"))     // 換回深色文字
+                button.setBackgroundColor(Color.parseColor("#EFEFEF"))
+                button.setTextColor(Color.parseColor("#4A3E3D"))
             } else {
-                // 如果還沒選過 ➔ 新增進去
-                selectedStyles.add(styleName)
-                button.setBackgroundColor(Color.parseColor("#745E4D")) // 🌟 換成妳們 App 的招牌質感咖啡色！
-                button.setTextColor(Color.WHITE)                     // 文字變白色
+                // 檢查是否已經選滿 5 個
+                if (selectedStyles.size >= 5) {
+                    Toast.makeText(this, "最多只能選擇 5 個風格標籤喔！", Toast.LENGTH_SHORT).show()
+                } else {
+                    // 還沒滿 5 個，允許新增
+                    selectedStyles.add(styleName)
+                    button.setBackgroundColor(Color.parseColor("#745E4D"))
+                    button.setTextColor(Color.WHITE)
+                }
             }
         }
     }
 
-    /**
-     * 🌟 讀取現有風格：一開網頁自動幫使用者勾選好以前選過的標籤
-     */
     private fun loadExistingStyles() {
         val email = auth.currentUser?.email ?: return
         db.collection(email).document("profile").get().addOnSuccessListener { document ->
@@ -101,22 +117,27 @@ class Edit_Label : AppCompatActivity() {
                 savedStyles?.forEach {
                     val style = it.toString()
                     selectedStyles.add(style)
-                    // 同步點亮原本就選好的按鈕顏色
                     matchButtonUI(style)
                 }
             }
         }
     }
 
-    /**
-     * 根據從雲端抓下來的標籤，點亮對應按鈕
-     */
     private fun matchButtonUI(style: String) {
         when (style) {
             "#帥氣" -> setButtonSelectedVisual(btnHandsome)
             "#可愛" -> setButtonSelectedVisual(btnCute)
             "#日常" -> setButtonSelectedVisual(btnDaily)
             "#休閒" -> setButtonSelectedVisual(btnEasy)
+            "#韓系" -> setButtonSelectedVisual(btnKorean)
+            "#日系" -> setButtonSelectedVisual(btnJapanese)
+            "#街頭" -> setButtonSelectedVisual(btnStreet)
+            "#運動" -> setButtonSelectedVisual(btnSport)
+            "#復古" -> setButtonSelectedVisual(btnVintage)
+            "#甜美" -> setButtonSelectedVisual(btnSweet)
+            "#簡約" -> setButtonSelectedVisual(btnSimple)
+            "#氣質" -> setButtonSelectedVisual(btnElegant)
+            "#Y2K" -> setButtonSelectedVisual(btnY2k)
             "#正式" -> setButtonSelectedVisual(btnFormal)
         }
     }
@@ -126,24 +147,16 @@ class Edit_Label : AppCompatActivity() {
         button.setTextColor(Color.WHITE)
     }
 
-    /**
-     * 🌟 寫入個人資料庫：精準存入個人 profile 中，完美銜接主頁刷新
-     */
     private fun saveStylesToFirebase() {
         val email = auth.currentUser?.email ?: return
-
-        val data = hashMapOf(
-            "myStyles" to selectedStyles // 直接用 List 形式覆蓋存檔
-        )
+        val data = hashMapOf("myStyles" to selectedStyles)
 
         Toast.makeText(this, "正在儲存風格標籤...", Toast.LENGTH_SHORT).show()
 
-        // 🌟 對齊妳在 Personal_Page.kt 寫的讀取路徑：集合(email) -> 文件("profile")
         db.collection(email).document("profile")
-            .set(data, com.google.firebase.firestore.SetOptions.merge()) // 用 merge 確保原本的其他資料不被蓋掉
+            .set(data, com.google.firebase.firestore.SetOptions.merge())
             .addOnSuccessListener {
                 Toast.makeText(this, "風格標籤設定成功！", Toast.LENGTH_SHORT).show()
-                // 儲存成功，高高興興返回個人主頁，這時 Personal_Page 的 onResume 會自動抓到最新改好的標籤！
                 finish()
             }
             .addOnFailureListener { e ->

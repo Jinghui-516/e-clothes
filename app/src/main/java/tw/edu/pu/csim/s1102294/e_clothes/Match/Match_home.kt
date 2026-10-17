@@ -37,6 +37,7 @@ class Match_home : AppCompatActivity() {
     private lateinit var btnChatRoom: ImageView
     private lateinit var btnSearchFriendsBar: View
     private val db = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
 
     private var postAdapter: PostAdapter? = null
 
@@ -70,28 +71,57 @@ class Match_home : AppCompatActivity() {
         setupNavigation()
     }
 
+    // 🌟 核心修改：加入好友與私人帳號的過濾機制
     private fun fetchPosts() {
-        db.collection("AllPosts")
-            .orderBy("timestamp", Query.Direction.DESCENDING)
-            .addSnapshotListener { value, error ->
-                if (error != null) return@addSnapshotListener
+        val myEmail = auth.currentUser?.email ?: return
 
-                val posts = mutableListOf<Post>()
-                for (doc in value!!) {
-                    val post = doc.toObject(Post::class.java)
-                    post.postId = doc.id
-                    posts.add(post)
+        // 1. 先取得我的好友名單
+        db.collection(myEmail).document("friends").get().addOnSuccessListener { friendsDoc ->
+            val myFriends = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
+
+            // 2. 取得全站所有人的隱私設定，建立對照表
+            db.collectionGroup("個人資料").get().addOnSuccessListener { profiles ->
+                val privacyMap = mutableMapOf<String, Boolean>()
+                for (doc in profiles) {
+                    val email = doc.reference.parent.id
+                    val isPrivate = doc.getBoolean("isPrivate") ?: false
+                    privacyMap[email] = isPrivate
                 }
 
-                if (postAdapter == null) {
-                    postAdapter = PostAdapter(posts)
-                    matchRecyclerView.adapter = postAdapter
-                } else {
-                    val recyclerViewState = matchRecyclerView.layoutManager?.onSaveInstanceState()
-                    postAdapter?.updateData(posts)
-                    matchRecyclerView.layoutManager?.onRestoreInstanceState(recyclerViewState)
-                }
+                // 3. 監聽 AllPosts，並即時過濾
+                db.collection("AllPosts")
+                    .orderBy("timestamp", Query.Direction.DESCENDING)
+                    .addSnapshotListener { value, error ->
+                        if (error != null || value == null) return@addSnapshotListener
+
+                        val posts = mutableListOf<Post>()
+                        for (doc in value) {
+                            val post = doc.toObject(Post::class.java)
+                            post.postId = doc.id
+
+                            val postEmail = doc.getString("userEmail") ?: ""
+
+                            val isPrivate = privacyMap[postEmail] ?: false
+                            val isMyFriend = myFriends.contains(postEmail)
+                            val isMe = (postEmail == myEmail)
+
+                            // 🛡️ 隱私防護過濾：只有自己、公開帳號、或已是好友的私人帳號能顯示
+                            if (isMe || !isPrivate || isMyFriend) {
+                                posts.add(post)
+                            }
+                        }
+
+                        if (postAdapter == null) {
+                            postAdapter = PostAdapter(posts)
+                            matchRecyclerView.adapter = postAdapter
+                        } else {
+                            val recyclerViewState = matchRecyclerView.layoutManager?.onSaveInstanceState()
+                            postAdapter?.updateData(posts)
+                            matchRecyclerView.layoutManager?.onRestoreInstanceState(recyclerViewState)
+                        }
+                    }
             }
+        }
     }
 
     private fun showPostOptions() {
@@ -116,7 +146,7 @@ class Match_home : AppCompatActivity() {
     }
 
     private fun fetchAndShowCategories() {
-        val email = FirebaseAuth.getInstance().currentUser?.email ?: return
+        val email = auth.currentUser?.email ?: return
 
         db.collection(email).document("我的搭配").collection("items")
             .orderBy("timestamp", Query.Direction.DESCENDING)
@@ -148,9 +178,8 @@ class Match_home : AppCompatActivity() {
             .setTitle("請選擇穿搭情境 📁")
             .setView(recyclerView)
             .setNegativeButton("取消", null)
-            .show() // 先 show 出來才能改大小
+            .show()
 
-        // 🌟 把彈出視窗拉大：寬度 95%，高度 85% (更接近全螢幕)
         dialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.95).toInt(),
             (resources.displayMetrics.heightPixels * 0.85).toInt()
@@ -168,7 +197,6 @@ class Match_home : AppCompatActivity() {
         val filteredOutfits = allOutfits.filter { it.second == selectedCategory }
 
         val recyclerView = RecyclerView(this).apply {
-            // 🌟 恢復一排兩張 (雙欄)
             layoutManager = GridLayoutManager(this@Match_home, 2)
             setPadding(16, 16, 16, 16)
             clipToPadding = false
@@ -181,9 +209,8 @@ class Match_home : AppCompatActivity() {
                 showCategorySelectionDialog(allOutfits)
             }
             .setNegativeButton("取消", null)
-            .show() // 先 show 出來才能改大小
+            .show()
 
-        // 🌟 同樣把選照片的視窗也拉大：寬度 95%，高度 85%
         dialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.95).toInt(),
             (resources.displayMetrics.heightPixels * 0.85).toInt()
@@ -242,7 +269,6 @@ class Match_home : AppCompatActivity() {
             val imageView = ImageView(parent.context).apply {
                 val layoutParams = RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    // 🌟 恢復原本適合雙欄的 200dp 高度
                     (200 * resources.displayMetrics.density).toInt()
                 )
                 layoutParams.setMargins(12, 12, 12, 12)
