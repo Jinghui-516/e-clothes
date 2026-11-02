@@ -117,7 +117,7 @@
                 android:background="@color/divider_line"
                 android:layout_marginBottom="16dp"/>
 
-            <!-- 1. 適合情境 -->
+            <!-- 1. 適合情境 (已與 AI 穿搭小助手完整同步 8 種情境) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -132,11 +132,18 @@
                 android:layout_height="wrap_content"
                 app:flexWrap="wrap"
                 android:layout_marginBottom="16dp">
+
                 <CheckBox android:id="@+id/cb_work" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💼 職場商務" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
                 <CheckBox android:id="@+id/cb_school" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🏫 校園日常" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
                 <CheckBox android:id="@+id/cb_casual" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="☕ 休閒娛樂" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
                 <CheckBox android:id="@+id/cb_sport" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🌲 戶外運動" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
                 <CheckBox android:id="@+id/cb_special" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎉 特殊場合" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
+
+                <!-- 🌟 同步新增的 4 個情境勾選框 -->
+                <CheckBox android:id="@+id/cb_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🌹 浪漫約會" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
+                <CheckBox android:id="@+id/cb_home" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛋️ 居家放鬆" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
+                <CheckBox android:id="@+id/cb_party" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🥂 正式宴會" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
+                <CheckBox android:id="@+id/cb_shopping" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛍️ 逛街購物" android:buttonTint="@color/brand_primary" android:textColor="@color/text_primary"/>
             </com.google.android.flexbox.FlexboxLayout>
 
             <!-- 2. 服裝風格 -->
@@ -162,7 +169,7 @@
                 <Button android:id="@+id/formal" style="@style/TagButtonStyle" android:text="正式" />
             </com.google.android.flexbox.FlexboxLayout>
 
-            <!-- 3. 自訂輸入框與提示 (🌟拿掉右邊小加號，並設定單行輸入) -->
+            <!-- 3. 自訂輸入框與提示 -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -195,7 +202,7 @@
                 android:background="@color/divider_line"
                 android:layout_marginBottom="16dp"/>
 
-            <!-- 4. 適合氣溫 (移至最下方) -->
+            <!-- 4. 適合氣溫 (鞋帽會自動隱藏) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

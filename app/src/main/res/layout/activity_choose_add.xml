@@ -7,6 +7,7 @@
     android:background="#FFFFFF"
     tools:context=".clothes.choose_add">
 
+    <!-- 頂部標題列 -->
     <LinearLayout
         android:id="@+id/header_layout"
         android:layout_width="match_parent"
@@ -33,92 +34,141 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:src="@drawable/menu"
-            app:tint="@color/brand_primary" /> </LinearLayout>
+            app:tint="@color/brand_primary" />
+    </LinearLayout>
 
     <View
         android:id="@+id/header_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_below="@id/header_layout"
-        android:background="#F0F0F0" /> <ScrollView
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:layout_below="@id/header_divider"
-    android:layout_above="@id/bottom_navigation">
+        android:background="#F0F0F0" />
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="32dp">
+        android:layout_height="match_parent"
+        android:layout_below="@id/header_divider"
+        android:layout_above="@id/bottom_navigation">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="新增您的衣物"
-            android:textColor="#556A7F" android:textSize="22sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="請先選擇分類，再新增照片唷！"
-            android:textColor="#556A7F"
-            android:textSize="14sp"
-            android:layout_marginBottom="32dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="1. 服裝種類"
-            android:textColor="#556A7F" android:textStyle="bold"
-            android:layout_marginBottom="8dp"/>
-
-        <Spinner
-            android:id="@+id/spinner_category"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:background="@drawable/corners_login"
-            android:backgroundTint="#F5F5F5"
-            android:entries="@array/category_array"
-            android:layout_marginBottom="24dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="2. 主要顏色"
-            android:textColor="#556A7F" android:textStyle="bold"
-            android:layout_marginBottom="8dp"/>
+            android:orientation="vertical"
+            android:padding="32dp">
 
-        <Spinner
-            android:id="@+id/spinner_color"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:background="@drawable/corners_login"
-            android:backgroundTint="#F5F5F5"
-            android:entries="@array/color_array"
-            android:layout_marginBottom="40dp"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="新增您的衣物"
+                android:textColor="#556A7F"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp"/>
 
-        <Button
-            android:id="@+id/camera_btn"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:backgroundTint="@color/brand_primary"
-            android:text="📷 拍攝衣物照片"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="16dp"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1. 請先準備衣物的去背照片"
+                android:textColor="#556A7F"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="16dp"/>
 
-        <Button
-            android:id="@+id/photo_btn"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:backgroundTint="@color/brand_primary"
-            android:text="🖼️ 從相簿中挑選"
-            android:textColor="#FFFFFF" />
+            <!-- 移除了原本的拍照按鈕，只留下作品集按鈕 -->
+            <Button
+                android:id="@+id/photo_btn"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:backgroundTint="@color/brand_primary"
+                android:text="🖼️ 從去背作品集中挑選"
+                android:textColor="#FFFFFF"
+                android:layout_marginBottom="24dp"/>
 
-    </LinearLayout>
-</ScrollView>
+            <!-- 🌟 AI 辨識結果區塊 (預設隱藏，選完照片後彈出) -->
+            <LinearLayout
+                android:id="@+id/layout_analysis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:background="@drawable/corners_login"
+                android:backgroundTint="#FAFAFA"
+                android:padding="20dp"
+                android:elevation="2dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2. 🪄 AI 辨識結果 (可手動調整)"
+                    android:textColor="@color/brand_primary"
+                    android:textStyle="bold"
+                    android:textSize="16sp"
+                    android:layout_marginBottom="12dp"/>
+
+                <androidx.cardview.widget.CardView
+                    android:layout_width="150dp"
+                    android:layout_height="150dp"
+                    android:layout_gravity="center"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="#EAEAEA"
+                    android:layout_marginBottom="16dp">
+
+                    <ImageView
+                        android:id="@+id/iv_preview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:padding="8dp"/>
+                </androidx.cardview.widget.CardView>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="服裝種類"
+                    android:textColor="#556A7F"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
+
+                <Spinner
+                    android:id="@+id/spinner_category"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="@drawable/corners_login"
+                    android:backgroundTint="#FFFFFF"
+                    android:entries="@array/category_array"
+                    android:layout_marginBottom="16dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="主要顏色"
+                    android:textColor="#556A7F"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp"/>
+
+                <Spinner
+                    android:id="@+id/spinner_color"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="@drawable/corners_login"
+                    android:backgroundTint="#FFFFFF"
+                    android:entries="@array/color_array"
+                    android:layout_marginBottom="24dp"/>
+
+                <!-- 確認進入下一步 -->
+                <Button
+                    android:id="@+id/btn_next_step"
+                    android:layout_width="match_parent"
+                    android:layout_height="55dp"
+                    android:backgroundTint="#745E4D"
+                    android:text="➡️ 確認並編輯細節"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"

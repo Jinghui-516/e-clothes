@@ -44,6 +44,14 @@ class Chat_AI : AppCompatActivity() {
     private lateinit var btnSchool: Button
     private lateinit var btnCasual: Button
     private lateinit var btnSport: Button
+
+    // 🌟 9 個完整情境按鈕宣告
+    private lateinit var btnSpecial: Button
+    private lateinit var btnDate: Button
+    private lateinit var btnHome: Button
+    private lateinit var btnParty: Button
+    private lateinit var btnShopping: Button
+
     private lateinit var etCustomScenario: EditText
     private lateinit var spinnerLocation: Spinner
     private lateinit var tvWeatherInfo: TextView
@@ -82,6 +90,14 @@ class Chat_AI : AppCompatActivity() {
         btnSchool = findViewById(R.id.btn_scenario_school)
         btnCasual = findViewById(R.id.btn_scenario_casual)
         btnSport = findViewById(R.id.btn_scenario_sport)
+
+        // 🌟 綁定 9 個情境按鈕 ID
+        btnSpecial = findViewById(R.id.btn_scenario_special)
+        btnDate = findViewById(R.id.btn_scenario_date)
+        btnHome = findViewById(R.id.btn_scenario_home)
+        btnParty = findViewById(R.id.btn_scenario_party)
+        btnShopping = findViewById(R.id.btn_scenario_shopping)
+
         etCustomScenario = findViewById(R.id.et_custom_scenario)
         spinnerLocation = findViewById(R.id.spinner_location)
         tvWeatherInfo = findViewById(R.id.tv_weather_info)
@@ -94,18 +110,19 @@ class Chat_AI : AppCompatActivity() {
     }
 
     private fun setupScenarioButtons() {
-        val buttons = listOf(btnWork, btnSchool, btnCasual, btnSport)
-        val scenarios = listOf("職場商務", "校園日常", "休閒娛樂", "戶外運動")
+        // 🌟 將 9 個按鈕與情境名稱對應加入陣列 (順序必須與 XML 完全一致)
+        val buttons = listOf(btnWork, btnSchool, btnCasual, btnSport, btnSpecial, btnDate, btnHome, btnParty, btnShopping)
+        val scenarios = listOf("職場商務", "校園日常", "休閒娛樂", "戶外運動", "特殊場合", "浪漫約會", "居家放鬆", "正式宴會", "逛街購物")
 
         for (i in buttons.indices) {
             buttons[i].setOnClickListener {
-                // 🌟 判斷：如果再次點擊已經選中的按鈕 -> 取消選取
+                // 判斷：如果再次點擊已經選中的按鈕 -> 取消選取
                 if (currentSelectedScenario == scenarios[i]) {
                     currentSelectedScenario = ""
                     buttons[i].setBackgroundColor(ContextCompat.getColor(this, android.R.color.transparent))
                     buttons[i].setTextColor(ContextCompat.getColor(this, R.color.text_primary))
                 } else {
-                    // 🌟 否則 -> 正常選取，並清除其他按鈕顏色與自訂輸入框
+                    // 否則 -> 正常選取，並清除其他按鈕顏色與自訂輸入框
                     etCustomScenario.text.clear()
                     currentSelectedScenario = scenarios[i]
 
@@ -144,13 +161,22 @@ class Chat_AI : AppCompatActivity() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             fusedLocationClient.lastLocation.addOnSuccessListener { location: Location? ->
                 if (location != null) {
-                    val geocoder = Geocoder(this, Locale.getDefault())
-                    val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-                    if (addresses?.isNotEmpty() == true) {
-                        var city = addresses[0].adminArea ?: ""
-                        city = city.replace("台", "臺")
-                        val cityIndex = taiwanCities.indexOf(city)
-                        if (cityIndex >= 0) spinnerLocation.setSelection(cityIndex)
+                    try {
+                        val geocoder = Geocoder(this, Locale.getDefault())
+                        val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
+                        if (addresses?.isNotEmpty() == true) {
+                            var city = addresses[0].adminArea ?: ""
+                            city = city.replace("台", "臺")
+                            val cityIndex = taiwanCities.indexOf(city)
+                            if (cityIndex >= 0) spinnerLocation.setSelection(cityIndex)
+                        }
+                    } catch (e: java.io.IOException) {
+                        Log.e("Chat_AI", "Geocoder 服務不可用或無網路", e)
+                        spinnerLocation.setSelection(taiwanCities.indexOf("臺中市"))
+                        Toast.makeText(this, "無法自動定位，請手動選擇地區", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Log.e("Chat_AI", "獲取地址發生未知錯誤", e)
+                        spinnerLocation.setSelection(taiwanCities.indexOf("臺中市"))
                     }
                 }
             }

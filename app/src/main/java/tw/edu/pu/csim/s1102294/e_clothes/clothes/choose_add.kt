@@ -1,26 +1,38 @@
 package tw.edu.pu.csim.s1120336.e_fit.clothes
 
+import android.app.Dialog
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.provider.MediaStore
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.Spinner
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
+import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-import tw.edu.pu.csim.s1120336.e_fit.Community.Friends
+// 🌟 引入 TensorFlow Lite 影像處理套件與妳專屬的模型
+import org.tensorflow.lite.support.image.TensorImage
+import tw.edu.pu.csim.s1120336.e_fit.ml.ModelUnquant
+import org.tensorflow.lite.DataType
+import org.tensorflow.lite.support.tensorbuffer.TensorBuffer
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+import tw.edu.pu.csim.s1120336.e_fit.Community.Personal_Page
 import tw.edu.pu.csim.s1120336.e_fit.Match.Match_home
 import tw.edu.pu.csim.s1120336.e_fit.Match.Rank
-import tw.edu.pu.csim.s1120336.e_fit.Community.Personal_Page
 import tw.edu.pu.csim.s1120336.e_fit.R
 import tw.edu.pu.csim.s1120336.e_fit.home
 
@@ -28,31 +40,26 @@ class choose_add : AppCompatActivity() {
 
     private lateinit var spinnerCategory: Spinner
     private lateinit var spinnerColor: Spinner
+    private lateinit var layoutAnalysis: LinearLayout
+    private lateinit var ivPreview: ImageView
+    private lateinit var btnNextStep: Button
     lateinit var bottomNavigationView: BottomNavigationView
 
-    // 相機拍照結果處理 (保留妳的原本邏輯)
-    private val takePictureResult =
-        registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-            if (bitmap != null) {
-                val intent = Intent(this, New_clothes::class.java).apply {
-                    putExtra("capturedPhoto", bitmap)
-                    putExtra("category", spinnerCategory.selectedItem.toString())
-                    putExtra("color", spinnerColor.selectedItem.toString())
-                }
-                startActivity(intent)
-                finish()
-            }
-        }
+    private var selectedPortfolioUrl: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_choose_add)
 
-        // 綁定選單
+        // 隱藏頂部預設的 ActionBar (如果妳需要的話)
+        supportActionBar?.hide()
+
         spinnerCategory = findViewById(R.id.spinner_category)
         spinnerColor = findViewById(R.id.spinner_color)
+        layoutAnalysis = findViewById(R.id.layout_analysis)
+        ivPreview = findViewById(R.id.iv_preview)
+        btnNextStep = findViewById(R.id.btn_next_step)
 
-        // 底部導覽列
         bottomNavigationView = findViewById(R.id.bottom_navigation)
         bottomNavigationView.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -65,69 +72,59 @@ class choose_add : AppCompatActivity() {
             }
         }
 
-        // 拍照按鈕
-        findViewById<Button>(R.id.camera_btn).setOnClickListener {
-            if (isSelectionValid()) checkPermission()
-        }
-
-        // 🌟 修改：從相簿挑選按鈕，改為呼叫「彈出作品集視窗」
         findViewById<Button>(R.id.photo_btn).setOnClickListener {
-            if (isSelectionValid()) {
-                showPortfolioDialog()
+            showPortfolioDialog()
+        }
+
+        btnNextStep.setOnClickListener {
+            val category = spinnerCategory.selectedItem.toString()
+            val color = spinnerColor.selectedItem.toString()
+
+            if (category == "請選擇種類" || color == "請選擇顏色") {
+                Toast.makeText(this, "請確認服裝種類與顏色唷！", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
+
+            val weatherAttr = if (category == "鞋子" || category == "帽子") "四季通用" else "一般"
+
+            val intent = Intent(this, New_clothes::class.java).apply {
+                putExtra("portfolioImageUrl", selectedPortfolioUrl)
+                putExtra("category", category)
+                putExtra("color", color)
+                putExtra("weather", weatherAttr)
+            }
+            startActivity(intent)
+            finish()
         }
     }
 
-    private fun isSelectionValid(): Boolean {
-        val category = spinnerCategory.selectedItem.toString()
-        val color = spinnerColor.selectedItem.toString()
-        if (category == "請選擇種類" || color == "請選擇顏色") {
-            Toast.makeText(this, "請先選擇服裝種類與顏色唷！", Toast.LENGTH_SHORT).show()
-            return false
-        }
-        return true
-    }
-
-    private fun checkPermission() {
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-                if (it) takePictureResult.launch(null)
-            }.launch(android.Manifest.permission.CAMERA)
-        } else {
-            takePictureResult.launch(null)
-        }
-    }
-
-    // 🌟 新增：原地彈出「去背作品集」視窗的邏輯
     private fun showPortfolioDialog() {
         val email = FirebaseAuth.getInstance().currentUser?.email ?: return
-        val dialog = android.app.Dialog(this)
+        val dialog = Dialog(this)
 
-        // 用純程式碼建構畫面，完全不干擾妳現有的 XML
-        val rootLayout = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(40, 50, 40, 50)
-            setBackgroundColor(android.graphics.Color.parseColor("#EBE6E2"))
+            setBackgroundColor(Color.parseColor("#EBE6E2"))
         }
 
-        val titleTv = android.widget.TextView(this).apply {
-            text = "請選擇作品集照片"
+        val titleTv = TextView(this).apply {
+            text = "請選擇去背作品集照片"
             textSize = 18f
-            setTextColor(android.graphics.Color.parseColor("#5D4037"))
+            setTextColor(Color.parseColor("#5D4037"))
             typeface = android.graphics.Typeface.DEFAULT_BOLD
-            gravity = android.view.Gravity.CENTER
+            gravity = Gravity.CENTER
             setPadding(0, 0, 0, 30)
         }
         rootLayout.addView(titleTv)
 
-        val recyclerView = androidx.recyclerview.widget.RecyclerView(this).apply {
-            layoutManager = androidx.recyclerview.widget.GridLayoutManager(this@choose_add, 3)
+        val recyclerView = RecyclerView(this).apply {
+            layoutManager = GridLayoutManager(this@choose_add, 3)
         }
         rootLayout.addView(recyclerView)
         dialog.setContentView(rootLayout)
-        dialog.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
-        // 從 Firebase 抓取去背相簿的照片
         FirebaseFirestore.getInstance().collection(email).document("去背相簿").collection("images")
             .get()
             .addOnSuccessListener { documents ->
@@ -142,39 +139,163 @@ class choose_add : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
 
-                // 🌟 點擊圖片後：關閉視窗，帶著雲端網址跳去 New_clothes！
                 recyclerView.adapter = DialogAlbumAdapter(urls) { selectedUrl ->
                     dialog.dismiss()
-                    val intent = Intent(this, New_clothes::class.java).apply {
-                        putExtra("portfolioImageUrl", selectedUrl) // 傳遞雲端網址
-                        putExtra("category", spinnerCategory.selectedItem.toString())
-                        putExtra("color", spinnerColor.selectedItem.toString())
-                    }
-                    startActivity(intent)
-                    finish()
+                    Toast.makeText(this, "🧠 專屬 AI 模型辨識中...", Toast.LENGTH_SHORT).show()
+                    loadAndAnalyzeImage(selectedUrl)
                 }
                 dialog.show()
             }
-            .addOnFailureListener {
-                Toast.makeText(this, "讀取作品集失敗", Toast.LENGTH_SHORT).show()
-            }
     }
 
-    // 視窗專用的圖片轉接器
+    private fun loadAndAnalyzeImage(url: String) {
+        lifecycleScope.launch {
+            try {
+                val bitmap = withContext(Dispatchers.IO) {
+                    Glide.with(this@choose_add).asBitmap().load(url).submit().get()
+                }
+                ivPreview.setImageBitmap(bitmap)
+                selectedPortfolioUrl = url
+                layoutAnalysis.visibility = View.VISIBLE
+
+                // 顏色辨識保持不變
+                val colorName = extractDominantColor(bitmap)
+
+                // 🌟 呼叫自定義的 TFLite 模型進行精準辨識
+                runTFLiteModel(bitmap, colorName)
+
+            } catch (e: Exception) {
+                Toast.makeText(this@choose_add, "圖片載入失敗，請重試", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun extractDominantColor(bitmap: Bitmap): String {
+        var rSum = 0L; var gSum = 0L; var bSum = 0L; var pixelCount = 0
+        for (x in 0 until bitmap.width step 5) {
+            for (y in 0 until bitmap.height step 5) {
+                val pixel = bitmap.getPixel(x, y)
+                if (Color.alpha(pixel) > 128) {
+                    rSum += Color.red(pixel); gSum += Color.green(pixel); bSum += Color.blue(pixel)
+                    pixelCount++
+                }
+            }
+        }
+        if (pixelCount == 0) return "其他"
+        val avgR = (rSum / pixelCount).toInt(); val avgG = (gSum / pixelCount).toInt(); val avgB = (bSum / pixelCount).toInt()
+        val hsv = FloatArray(3); Color.RGBToHSV(avgR, avgG, avgB, hsv)
+
+        val h = hsv[0]; val s = hsv[1]; val v = hsv[2]
+        if (v < 0.18f) return "黑色"
+        if (v > 0.85f && s < 0.15f) return "白色"
+        if (s < 0.25f && v in 0.18f..0.85f) return "灰色"
+
+        return when (h) {
+            in 0f..15f, in 345f..360f -> "紅色"
+            in 15f..45f -> if (v < 0.6f || s < 0.6f) "大地色系" else "橘色"
+            in 45f..75f -> "黃色"
+            in 75f..165f -> "綠色"
+            in 165f..265f -> "藍色"
+            in 265f..315f -> "紫色"
+            in 315f..345f -> "粉色"
+            else -> "其他"
+        }
+    }
+
+    // 🌟 專屬模型辨識核心邏輯 (TensorBuffer 底層處理版)
+    private fun runTFLiteModel(bitmap: Bitmap, colorName: String) {
+        try {
+            // 縮放至 224x224
+            val resizedBitmap = Bitmap.createScaledBitmap(bitmap, 224, 224, true)
+            val model = ModelUnquant.newInstance(this)
+
+            // 1. 準備輸入緩衝區
+            val inputFeature0 = TensorBuffer.createFixedSize(intArrayOf(1, 224, 224, 3), DataType.FLOAT32)
+            val byteBuffer = ByteBuffer.allocateDirect(4 * 224 * 224 * 3)
+            byteBuffer.order(ByteOrder.nativeOrder())
+
+            // 2. 將圖片轉換為浮點陣列
+            val intValues = IntArray(224 * 224)
+            resizedBitmap.getPixels(intValues, 0, 224, 0, 0, 224, 224)
+            var pixel = 0
+            for (i in 0 until 224) {
+                for (j in 0 until 224) {
+                    val valInt = intValues[pixel++]
+                    // Teachable Machine 浮點模型專用的圖片常態化公式
+                    byteBuffer.putFloat(((valInt shr 16 and 0xFF) - 127.5f) / 127.5f)
+                    byteBuffer.putFloat(((valInt shr 8 and 0xFF) - 127.5f) / 127.5f)
+                    byteBuffer.putFloat(((valInt and 0xFF) - 127.5f) / 127.5f)
+                }
+            }
+            inputFeature0.loadBuffer(byteBuffer)
+
+            // 3. 執行推論
+            val outputs = model.process(inputFeature0)
+            val outputFeature0 = outputs.getOutputFeature0AsTensorBuffer()
+            val confidences = outputFeature0.floatArray
+
+            // 4. ⚠️ 非常重要：這裡的順序必須和妳在 Teachable Machine 上「由上往下」的類別順序一模一樣！
+            val labels = arrayOf("上衣", "褲子", "裙子", "洋裝", "外套", "鞋子", "帽子")
+
+            // 找出信心分數最高的分類
+            var maxPos = 0
+            var maxConfidence = 0f
+            for (i in confidences.indices) {
+                if (confidences[i] > maxConfidence) {
+                    maxConfidence = confidences[i]
+                    maxPos = i
+                }
+            }
+
+            // 門檻設為 0.4 (40%)，沒超過或出錯就預設為上衣
+            val aiCategory = if (maxConfidence > 0.4f && maxPos < labels.size) {
+                labels[maxPos]
+            } else {
+                "上衣"
+            }
+
+            Log.d("TFLite_AI", "自定義模型判定: $aiCategory (最高分數: $maxConfidence)")
+
+            // 更新介面
+            setSpinnerSelection(spinnerColor, colorName)
+            setSpinnerSelection(spinnerCategory, aiCategory)
+            Toast.makeText(this@choose_add, "專屬 AI 辨識完成！", Toast.LENGTH_SHORT).show()
+
+            model.close()
+        } catch (e: Exception) {
+            Log.e("TFLite_AI", "模型執行失敗: ${e.message}")
+            setSpinnerSelection(spinnerColor, colorName)
+            Toast.makeText(this@choose_add, "辨識發生錯誤，請手動選擇", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setSpinnerSelection(spinner: Spinner, targetName: String) {
+        var found = false
+        for (i in 0 until spinner.count) {
+            val item = spinner.getItemAtPosition(i).toString()
+            if (item == targetName || item.contains(targetName)) {
+                spinner.setSelection(i)
+                found = true
+                break
+            }
+        }
+        if (!found) Log.d("AI_Match", "下拉選單找不到對應選項：$targetName")
+    }
+
     inner class DialogAlbumAdapter(
         private val urls: List<String>,
         private val onSelected: (String) -> Unit
-    ) : androidx.recyclerview.widget.RecyclerView.Adapter<DialogAlbumAdapter.ViewHolder>() {
+    ) : RecyclerView.Adapter<DialogAlbumAdapter.ViewHolder>() {
 
-        inner class ViewHolder(val iv: ImageView) : androidx.recyclerview.widget.RecyclerView.ViewHolder(iv)
+        inner class ViewHolder(val iv: ImageView) : RecyclerView.ViewHolder(iv)
 
-        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): ViewHolder {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val size = (100 * parent.context.resources.displayMetrics.density).toInt()
             val imageView = ImageView(parent.context).apply {
-                layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, size)
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, size)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 setPadding(8, 8, 8, 8)
-                setBackgroundColor(android.graphics.Color.parseColor("#D1CFCF"))
+                setBackgroundColor(Color.parseColor("#D1CFCF"))
             }
             return ViewHolder(imageView)
         }
@@ -184,7 +305,6 @@ class choose_add : AppCompatActivity() {
             Glide.with(holder.itemView.context).load(url).into(holder.iv)
             holder.iv.setOnClickListener { onSelected(url) }
         }
-
         override fun getItemCount() = urls.size
     }
 }

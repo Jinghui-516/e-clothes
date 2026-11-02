@@ -67,14 +67,28 @@ class New_clothes : AppCompatActivity() {
         val imageBitmap = intent.getParcelableExtra<Bitmap>("capturedPhoto")
         portfolioImageUrl = intent.getStringExtra("portfolioImageUrl")
 
-        val passedCategory = intent.getStringExtra("category")
+        val passedCategory = intent.getStringExtra("category") ?: "未分類"
         selectedColor = intent.getStringExtra("color") ?: "未指定"
 
-        classificationTextView.text = passedCategory ?: "未分類"
+        classificationTextView.text = passedCategory
         when {
             portfolioImageUrl != null -> Glide.with(this).load(portfolioImageUrl).into(clothesImageView)
             imageUriString != null -> clothesImageView.setImageURI(Uri.parse(imageUriString))
             imageBitmap != null -> clothesImageView.setImageBitmap(imageBitmap)
+        }
+
+        // 🌟 隱藏配件的氣溫選項
+        val rgSeason = findViewById<RadioGroup>(R.id.rg_season)
+        val parentLayout = rgSeason.parent as LinearLayout
+        val weatherTitleIndex = parentLayout.indexOfChild(rgSeason) - 1
+        val weatherTitle = parentLayout.getChildAt(weatherTitleIndex) as? TextView
+
+        if (passedCategory == "鞋子" || passedCategory == "帽子") {
+            weatherTitle?.visibility = View.GONE
+            rgSeason.visibility = View.GONE
+        } else {
+            weatherTitle?.visibility = View.VISIBLE
+            rgSeason.visibility = View.VISIBLE
         }
 
         val bottomNav: BottomNavigationView = findViewById(R.id.bottom_navigation)
@@ -92,7 +106,6 @@ class New_clothes : AppCompatActivity() {
         rv.layoutManager = GridLayoutManager(this, 4)
         rv.adapter = adapter
 
-        // 🌟 貼心功能：如果使用者按手機鍵盤的「完成(Enter)」，也自動把字變成標籤 (方便一次打多個)
         labelInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 val text = labelInput.text.toString().trim()
@@ -109,15 +122,12 @@ class New_clothes : AppCompatActivity() {
         previousBtn.setOnClickListener { finish() }
 
         finishBtn.setOnClickListener {
-            // 🌟 關鍵邏輯：在按下右上角儲存前，檢查輸入框裡是不是還有字沒送出
-            // 如果有，就當作他最後輸入的一個標籤，自動幫他加進去！
             val pendingText = labelInput.text.toString().trim()
             if (pendingText.isNotEmpty()) {
                 addTagDirectly(pendingText)
                 labelInput.text.clear()
             }
 
-            // 然後繼續執行儲存
             if (portfolioImageUrl != null) {
                 imageUrl = portfolioImageUrl
                 saveToFirestore(db, portfolioImageUrl!!)
@@ -151,11 +161,21 @@ class New_clothes : AppCompatActivity() {
         if (findViewById<CheckBox>(R.id.cb_sport).isChecked) selectedScenarios.add("戶外運動")
         if (findViewById<CheckBox>(R.id.cb_special).isChecked) selectedScenarios.add("特殊場合")
 
-        val seasonTag = when (findViewById<RadioGroup>(R.id.rg_season).checkedRadioButtonId) {
-            R.id.rb_hot -> "炎熱(薄)"
-            R.id.rb_warm -> "涼爽(適中)"
-            R.id.rb_cold -> "寒冷(厚)"
-            else -> "涼爽(適中)"
+        // 🌟 收集新增的 4 個情境勾選狀態
+        if (findViewById<CheckBox>(R.id.cb_date).isChecked) selectedScenarios.add("浪漫約會")
+        if (findViewById<CheckBox>(R.id.cb_home).isChecked) selectedScenarios.add("居家放鬆")
+        if (findViewById<CheckBox>(R.id.cb_party).isChecked) selectedScenarios.add("正式宴會")
+        if (findViewById<CheckBox>(R.id.cb_shopping).isChecked) selectedScenarios.add("逛街購物")
+
+        val seasonTag = if (category == "鞋子" || category == "帽子") {
+            "四季通用"
+        } else {
+            when (findViewById<RadioGroup>(R.id.rg_season).checkedRadioButtonId) {
+                R.id.rb_hot -> "炎熱(薄)"
+                R.id.rb_warm -> "涼爽(適中)"
+                R.id.rb_cold -> "寒冷(厚)"
+                else -> "涼爽(適中)"
+            }
         }
 
         val data = hashMapOf(

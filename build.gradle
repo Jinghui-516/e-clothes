@@ -1,6 +1,5 @@
 buildscript {
     dependencies {
-        // 這是 Firebase/Google Services 的插件路徑
         classpath 'com.google.gms:google-services:4.4.0'
     }
 }

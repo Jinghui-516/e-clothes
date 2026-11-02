@@ -58,60 +58,128 @@
                 android:paddingVertical="4dp"
                 android:layout_marginBottom="12dp"/>
 
-            <!-- 情境按鈕 4 宮格/橫列 -->
-            <LinearLayout
+            <!-- 🌟 升級版：包含 9 種情境的水平滑動選單 🌟 -->
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:scrollbars="none"
+                android:clipToPadding="false"
+                android:paddingEnd="16dp"
                 android:layout_marginBottom="20dp">
 
-                <Button
-                    android:id="@+id/btn_scenario_work"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="💼\n職場商務"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"
-                    app:strokeColor="@color/brand_primary"/>
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btn_scenario_school"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="🏫\n校園日常"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"
-                    app:strokeColor="@color/brand_primary"/>
+                    <!-- 1. 職場商務 -->
+                    <Button
+                        android:id="@+id/btn_scenario_work"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="💼\n職場商務"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
 
-                <Button
-                    android:id="@+id/btn_scenario_casual"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="☕\n休閒娛樂"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp"
-                    android:layout_marginEnd="4dp"
-                    app:strokeColor="@color/brand_primary"/>
+                    <!-- 2. 校園日常 -->
+                    <Button
+                        android:id="@+id/btn_scenario_school"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🏫\n校園日常"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
 
-                <Button
-                    android:id="@+id/btn_scenario_sport"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="🌲\n戶外運動"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp"
-                    app:strokeColor="@color/brand_primary"/>
-            </LinearLayout>
+                    <!-- 3. 休閒娛樂 -->
+                    <Button
+                        android:id="@+id/btn_scenario_casual"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="☕\n休閒娛樂"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
+
+                    <!-- 4. 戶外運動 -->
+                    <Button
+                        android:id="@+id/btn_scenario_sport"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🌲\n戶外運動"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
+
+                    <!-- 5. 特殊場合 (補齊) -->
+                    <Button
+                        android:id="@+id/btn_scenario_special"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🎉\n特殊場合"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
+
+                    <!-- 6. 浪漫約會 -->
+                    <Button
+                        android:id="@+id/btn_scenario_date"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🌹\n浪漫約會"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
+
+                    <!-- 7. 居家放鬆 -->
+                    <Button
+                        android:id="@+id/btn_scenario_home"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🛋️\n居家放鬆"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
+
+                    <!-- 8. 正式宴會 -->
+                    <Button
+                        android:id="@+id/btn_scenario_party"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🥂\n正式宴會"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:layout_marginEnd="8dp"
+                        app:strokeColor="@color/brand_primary"/>
+
+                    <!-- 9. 逛街購物 -->
+                    <Button
+                        android:id="@+id/btn_scenario_shopping"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="90dp"
+                        android:layout_height="wrap_content"
+                        android:text="🛍️\n逛街購物"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        app:strokeColor="@color/brand_primary"/>
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <!-- 3. 自訂特殊場合 -->
             <TextView
