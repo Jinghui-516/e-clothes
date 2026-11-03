@@ -7,18 +7,15 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.DiffUtil // 🌟 新增匯入差異計算工具
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
-import com.google.android.material.tabs.TabLayout
-import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import tw.edu.pu.csim.s1120336.e_fit.R
 
-// 🌟 修改 1：將括號裡的 val 改成 var，讓清單資料可以被抽換
 class PostAdapter(private var postList: MutableList<Post>) : RecyclerView.Adapter<PostAdapter.ViewHolder>() {
 
     private val currentUserEmail = FirebaseAuth.getInstance().currentUser?.email ?: ""
@@ -28,8 +25,11 @@ class PostAdapter(private var postList: MutableList<Post>) : RecyclerView.Adapte
         val tvName: TextView = v.findViewById(R.id.tv_post_name)
         val ivAvatar: ImageView = v.findViewById(R.id.iv_post_avatar)
         val viewPager: ViewPager2 = v.findViewById(R.id.viewPager_post_images)
-        val tabLayout: TabLayout = v.findViewById(R.id.tab_layout_indicator)
+        // 🌟 已移除 tabLayout
         val tvCaption: TextView = v.findViewById(R.id.tv_post_caption)
+
+        val rvTags: RecyclerView = v.findViewById(R.id.rv_post_item_tags)
+
         val btnLike: ImageView = v.findViewById(R.id.btn_post_like)
         val tvLikesCount: TextView = v.findViewById(R.id.tv_post_likes_count)
         val tvLikes: TextView = v.findViewById(R.id.tv_post_likes)
@@ -54,7 +54,19 @@ class PostAdapter(private var postList: MutableList<Post>) : RecyclerView.Adapte
         Glide.with(holder.itemView.context).load(post.userAvatar).placeholder(R.drawable.user).into(holder.ivAvatar)
 
         holder.viewPager.adapter = ImageSliderAdapter(post.imageUrls)
-        TabLayoutMediator(holder.tabLayout, holder.viewPager) { _, _ -> }.attach()
+        // 🌟 已移除 TabLayoutMediator
+
+        if (post.styleTags.isNotEmpty()) {
+            holder.rvTags.visibility = View.VISIBLE
+            holder.rvTags.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(
+                holder.itemView.context,
+                androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL,
+                false
+            )
+            holder.rvTags.adapter = TagAdapter(post.styleTags)
+        } else {
+            holder.rvTags.visibility = View.GONE
+        }
 
         val isLiked = post.likedBy.contains(currentUserEmail)
         holder.btnLike.setImageResource(if (isLiked) R.drawable.ic_clothes else R.drawable.ic_hanger)
@@ -134,18 +146,15 @@ class PostAdapter(private var postList: MutableList<Post>) : RecyclerView.Adapte
 
     override fun getItemCount() = postList.size
 
-    // 🌟 修改 2：新增資料局部更新的魔法函數
     fun updateData(newPosts: List<Post>) {
         val diffResult = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
             override fun getOldListSize() = postList.size
             override fun getNewListSize() = newPosts.size
 
-            // 判斷是不是同一篇貼文
             override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
                 return postList[oldItemPosition].postId == newPosts[newItemPosition].postId
             }
 
-            // 判斷貼文內容是否有變動（例如按讚數變了）
             override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
                 val old = postList[oldItemPosition]
                 val new = newPosts[newItemPosition]
@@ -154,7 +163,6 @@ class PostAdapter(private var postList: MutableList<Post>) : RecyclerView.Adapte
             }
         })
 
-        // 把新資料蓋過去，並請系統執行「局部平滑更新」
         this.postList = newPosts.toMutableList()
         diffResult.dispatchUpdatesTo(this)
     }
@@ -170,5 +178,39 @@ class PostAdapter(private var postList: MutableList<Post>) : RecyclerView.Adapte
             Glide.with(holder.itemView.context).load(images[pos]).into(holder.img)
         }
         override fun getItemCount() = images.size
+    }
+
+    inner class TagAdapter(private val tags: List<String>) : RecyclerView.Adapter<TagAdapter.TagViewHolder>() {
+        inner class TagViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val tvTag: TextView = view.findViewById(android.R.id.text1)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TagViewHolder {
+            val tv = TextView(parent.context).apply {
+                id = android.R.id.text1
+                setPadding(32, 12, 32, 12)
+                textSize = 13f
+                setTextColor(android.graphics.Color.parseColor("#755746"))
+
+                val bg = android.graphics.drawable.GradientDrawable()
+                bg.cornerRadius = 40f
+                bg.setColor(android.graphics.Color.parseColor("#F5F5F5"))
+                background = bg
+
+                val params = ViewGroup.MarginLayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                params.setMargins(0, 0, 16, 0)
+                layoutParams = params
+            }
+            return TagViewHolder(tv)
+        }
+
+        override fun onBindViewHolder(holder: TagViewHolder, position: Int) {
+            holder.tvTag.text = "#${tags[position]}"
+        }
+
+        override fun getItemCount() = tags.size
     }
 }

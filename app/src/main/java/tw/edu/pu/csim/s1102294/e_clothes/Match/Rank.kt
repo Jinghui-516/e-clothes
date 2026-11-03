@@ -27,7 +27,7 @@ class Rank : AppCompatActivity() {
     lateinit var rankRecyclerView: RecyclerView
 
     private val db = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance() // 🌟 新增 Auth 來獲取自己的信箱
+    private val auth = FirebaseAuth.getInstance()
 
     data class RankData(
         val name: String = "",
@@ -76,39 +76,30 @@ class Rank : AppCompatActivity() {
         }
     }
 
-    // 🌟 全新的隱私過濾排行榜邏輯
     private fun fetchRealRankData() {
         val myEmail = auth.currentUser?.email ?: return
 
-        // 步驟 1：先取得「我的好友名單」
         db.collection(myEmail).document("friends").get().addOnSuccessListener { friendsDoc ->
             val myFriends = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
 
-            // 步驟 2：取得全站所有人的「個人資料」，建立隱私對照表
             db.collectionGroup("個人資料").get().addOnSuccessListener { profiles ->
                 val privacyMap = mutableMapOf<String, Boolean>()
                 for (doc in profiles) {
-                    val email = doc.reference.parent.id // 信箱就是上一層資料夾名稱
+                    val email = doc.reference.parent.id
                     val isPrivate = doc.getBoolean("isPrivate") ?: false
                     privacyMap[email] = isPrivate
                 }
 
-                // 步驟 3：撈取所有貼文並進行隱私過濾
                 db.collection("AllPosts").get().addOnSuccessListener { documents ->
                     val realRankList = mutableListOf<RankData>()
 
                     for (document in documents) {
                         val userEmail = document.getString("userEmail") ?: ""
 
-                        // 判斷狀態
                         val isPrivate = privacyMap[userEmail] ?: false
                         val isMyFriend = myFriends.contains(userEmail)
                         val isMe = (userEmail == myEmail)
 
-                        // 🛡️ 隱私過濾核心邏輯：
-                        // 如果是自己的貼文 -> 放行
-                        // 如果對方是公開帳號 -> 放行
-                        // 如果對方是私人帳號，但是是我的好友 -> 放行
                         if (isMe || !isPrivate || isMyFriend) {
                             val postId = document.id
                             val name = document.getString("userName") ?: "匿名使用者"
@@ -120,11 +111,13 @@ class Rank : AppCompatActivity() {
                             val likedBy = document.get("likedBy") as? List<*>
                             val likesCount = likedBy?.size ?: 0
 
-                            realRankList.add(RankData(name, caption, likesCount, postImageUrl, userEmail, postId))
+                            // 🌟 新增邏輯：只有讚數大於 0 的貼文才允許加入排行榜
+                            if (likesCount > 0) {
+                                realRankList.add(RankData(name, caption, likesCount, postImageUrl, userEmail, postId))
+                            }
                         }
                     }
 
-                    // 排序並取前 10 名
                     val sortedRankList = realRankList
                         .sortedByDescending { it.likesCount }
                         .take(10)
@@ -172,6 +165,7 @@ class Rank : AppCompatActivity() {
                 .into(holder.ivPostImage)
 
             holder.btnViewOutfit.setOnClickListener {
+                // 🌟 確保跳轉至最新的 PostDetailActivity (包含按讚、留言、珍藏功能)
                 val intent = Intent(holder.itemView.context, PostDetailActivity::class.java)
                 intent.putExtra("POST_ID", data.postId)
                 holder.itemView.context.startActivity(intent)

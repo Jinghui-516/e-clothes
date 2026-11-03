@@ -41,6 +41,9 @@ class Match_home : AppCompatActivity() {
 
     private var postAdapter: PostAdapter? = null
 
+    // 記錄目前選中的標籤，預設為「全部」
+    private var currentSelectedTag = "全部"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_match_home)
@@ -67,19 +70,75 @@ class Match_home : AppCompatActivity() {
             showPostOptions()
         }
 
-        fetchPosts()
+        // 🌟 初始化 14 種頂部風格快篩按鈕事件
+        setupTagFilters()
+
+        // 載入貼文
+        fetchPosts(currentSelectedTag)
         setupNavigation()
     }
 
-    // 🌟 核心修改：加入好友與私人帳號的過濾機制
-    private fun fetchPosts() {
+    // 🌟 14 種風格標籤按鈕綁定與顏色切換邏輯
+    private fun setupTagFilters() {
+        val chipAll = findViewById<TextView>(R.id.chip_all)
+        val chipCool = findViewById<TextView>(R.id.chip_cool)
+        val chipCute = findViewById<TextView>(R.id.chip_cute)
+        val chipDaily = findViewById<TextView>(R.id.chip_daily)
+        val chipCasual = findViewById<TextView>(R.id.chip_casual)
+        val chipKorean = findViewById<TextView>(R.id.chip_korean)
+        val chipJapanese = findViewById<TextView>(R.id.chip_japanese)
+        val chipStreet = findViewById<TextView>(R.id.chip_street)
+        val chipSport = findViewById<TextView>(R.id.chip_sport)
+        val chipRetro = findViewById<TextView>(R.id.chip_retro)
+        val chipSweet = findViewById<TextView>(R.id.chip_sweet)
+        val chipMinimalist = findViewById<TextView>(R.id.chip_minimalist)
+        val chipElegant = findViewById<TextView>(R.id.chip_elegant)
+        val chipY2k = findViewById<TextView>(R.id.chip_y2k)
+        val chipFormal = findViewById<TextView>(R.id.chip_formal)
+
+        val chips = listOf(
+            chipAll, chipCool, chipCute, chipDaily, chipCasual,
+            chipKorean, chipJapanese, chipStreet, chipSport,
+            chipRetro, chipSweet, chipMinimalist, chipElegant,
+            chipY2k, chipFormal
+        )
+
+        chipAll.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "全部"; fetchPosts(currentSelectedTag) }
+        chipCool.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "帥氣"; fetchPosts(currentSelectedTag) }
+        chipCute.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "可愛"; fetchPosts(currentSelectedTag) }
+        chipDaily.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "日常"; fetchPosts(currentSelectedTag) }
+        chipCasual.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "休閒"; fetchPosts(currentSelectedTag) }
+        chipKorean.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "韓系"; fetchPosts(currentSelectedTag) }
+        chipJapanese.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "日系"; fetchPosts(currentSelectedTag) }
+        chipStreet.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "街頭"; fetchPosts(currentSelectedTag) }
+        chipSport.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "運動"; fetchPosts(currentSelectedTag) }
+        chipRetro.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "復古"; fetchPosts(currentSelectedTag) }
+        chipSweet.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "甜美"; fetchPosts(currentSelectedTag) }
+        chipMinimalist.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "簡約"; fetchPosts(currentSelectedTag) }
+        chipElegant.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "氣質"; fetchPosts(currentSelectedTag) }
+        chipY2k.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "Y2K"; fetchPosts(currentSelectedTag) }
+        chipFormal.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "正式"; fetchPosts(currentSelectedTag) }
+    }
+
+    private fun updateChipSelection(selectedTextView: TextView, allChips: List<TextView>) {
+        for (chip in allChips) {
+            if (chip == selectedTextView) {
+                chip.setBackgroundResource(R.drawable.bg_tag_selected)
+                chip.setTextColor(android.graphics.Color.WHITE)
+            } else {
+                chip.setBackgroundResource(R.drawable.bg_tag_unselected)
+                chip.setTextColor(android.graphics.Color.parseColor("#666666"))
+            }
+        }
+    }
+
+    // 結合隱私防護與風格標籤過濾的動態牆撈取
+    private fun fetchPosts(filterTag: String) {
         val myEmail = auth.currentUser?.email ?: return
 
-        // 1. 先取得我的好友名單
         db.collection(myEmail).document("friends").get().addOnSuccessListener { friendsDoc ->
             val myFriends = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
 
-            // 2. 取得全站所有人的隱私設定，建立對照表
             db.collectionGroup("個人資料").get().addOnSuccessListener { profiles ->
                 val privacyMap = mutableMapOf<String, Boolean>()
                 for (doc in profiles) {
@@ -88,7 +147,6 @@ class Match_home : AppCompatActivity() {
                     privacyMap[email] = isPrivate
                 }
 
-                // 3. 監聽 AllPosts，並即時過濾
                 db.collection("AllPosts")
                     .orderBy("timestamp", Query.Direction.DESCENDING)
                     .addSnapshotListener { value, error ->
@@ -100,13 +158,16 @@ class Match_home : AppCompatActivity() {
                             post.postId = doc.id
 
                             val postEmail = doc.getString("userEmail") ?: ""
+                            val styleTags = doc.get("styleTags") as? List<String> ?: emptyList()
 
                             val isPrivate = privacyMap[postEmail] ?: false
                             val isMyFriend = myFriends.contains(postEmail)
                             val isMe = (postEmail == myEmail)
 
-                            // 🛡️ 隱私防護過濾：只有自己、公開帳號、或已是好友的私人帳號能顯示
-                            if (isMe || !isPrivate || isMyFriend) {
+                            val isVisibleByPrivacy = isMe || !isPrivate || isMyFriend
+                            val isMatchTag = (filterTag == "全部" || styleTags.contains(filterTag))
+
+                            if (isVisibleByPrivacy && isMatchTag) {
                                 posts.add(post)
                             }
                         }

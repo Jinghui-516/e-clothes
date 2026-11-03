@@ -11,8 +11,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
 import android.widget.Button
-import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.Spinner
@@ -45,14 +45,16 @@ class Chat_AI : AppCompatActivity() {
     private lateinit var btnCasual: Button
     private lateinit var btnSport: Button
 
-    // 🌟 9 個完整情境按鈕宣告
+    // 9 個完整情境按鈕宣告
     private lateinit var btnSpecial: Button
     private lateinit var btnDate: Button
     private lateinit var btnHome: Button
     private lateinit var btnParty: Button
     private lateinit var btnShopping: Button
 
-    private lateinit var etCustomScenario: EditText
+    // 🌟 變更為 AutoCompleteTextView
+    private lateinit var etCustomScenario: AutoCompleteTextView
+
     private lateinit var spinnerLocation: Spinner
     private lateinit var tvWeatherInfo: TextView
     private lateinit var ivWeatherIcon: ImageView
@@ -80,6 +82,9 @@ class Chat_AI : AppCompatActivity() {
         setupScenarioButtons()
         setupLocationAndWeather()
 
+        // 🌟 啟動時自動撈取歷史自訂標籤
+        loadCustomHistoryTags()
+
         btnBack.setOnClickListener { finish() }
         btnGenerate.setOnClickListener { generateOutfitRecommendation() }
     }
@@ -91,7 +96,6 @@ class Chat_AI : AppCompatActivity() {
         btnCasual = findViewById(R.id.btn_scenario_casual)
         btnSport = findViewById(R.id.btn_scenario_sport)
 
-        // 🌟 綁定 9 個情境按鈕 ID
         btnSpecial = findViewById(R.id.btn_scenario_special)
         btnDate = findViewById(R.id.btn_scenario_date)
         btnHome = findViewById(R.id.btn_scenario_home)
@@ -107,22 +111,56 @@ class Chat_AI : AppCompatActivity() {
         tvRecommendationTitle = findViewById(R.id.tv_recommendation_title)
 
         rvRecommendedClothes.layoutManager = GridLayoutManager(this, 3)
+
+        // 🌟 點擊輸入框時自動彈出歷史紀錄下拉選單
+        etCustomScenario.setOnClickListener {
+            etCustomScenario.showDropDown()
+        }
+        etCustomScenario.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) etCustomScenario.showDropDown()
+        }
+    }
+
+    // 🌟 從資料庫撈取使用者曾手寫過的特殊情境與標籤
+    private fun loadCustomHistoryTags() {
+        val userEmail = FirebaseAuth.getInstance().currentUser?.email ?: return
+        val db = FirebaseFirestore.getInstance()
+
+        // 要過濾掉的內建情境，只留「自訂」的
+        val standardScenarios = listOf("職場商務", "校園日常", "休閒娛樂", "戶外運動", "特殊場合", "浪漫約會", "居家放鬆", "正式宴會", "逛街購物")
+
+        db.collection(userEmail).get().addOnSuccessListener { documents ->
+            val customTags = mutableSetOf<String>()
+
+            for (doc in documents) {
+                val scenarios = doc.get("適合情境") as? List<String> ?: emptyList()
+                val tags = doc.get("標籤") as? List<String> ?: emptyList()
+
+                scenarios.forEach { if (it !in standardScenarios) customTags.add(it) }
+                tags.forEach { if (it !in standardScenarios) customTags.add(it) }
+            }
+
+            // 將蒐集到的歷史標籤綁定到 AutoCompleteTextView
+            if (customTags.isNotEmpty()) {
+                val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, customTags.toList())
+                etCustomScenario.setAdapter(adapter)
+            }
+        }.addOnFailureListener { e ->
+            Log.e("Chat_AI", "載入歷史標籤失敗", e)
+        }
     }
 
     private fun setupScenarioButtons() {
-        // 🌟 將 9 個按鈕與情境名稱對應加入陣列 (順序必須與 XML 完全一致)
         val buttons = listOf(btnWork, btnSchool, btnCasual, btnSport, btnSpecial, btnDate, btnHome, btnParty, btnShopping)
         val scenarios = listOf("職場商務", "校園日常", "休閒娛樂", "戶外運動", "特殊場合", "浪漫約會", "居家放鬆", "正式宴會", "逛街購物")
 
         for (i in buttons.indices) {
             buttons[i].setOnClickListener {
-                // 判斷：如果再次點擊已經選中的按鈕 -> 取消選取
                 if (currentSelectedScenario == scenarios[i]) {
                     currentSelectedScenario = ""
                     buttons[i].setBackgroundColor(ContextCompat.getColor(this, android.R.color.transparent))
                     buttons[i].setTextColor(ContextCompat.getColor(this, R.color.text_primary))
                 } else {
-                    // 否則 -> 正常選取，並清除其他按鈕顏色與自訂輸入框
                     etCustomScenario.text.clear()
                     currentSelectedScenario = scenarios[i]
 

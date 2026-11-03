@@ -5,55 +5,111 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
-    android:paddingVertical="8dp">
+    android:paddingVertical="6dp">
 
+    <!-- 🌟 左側：對方傳來的穿搭卡片 -->
     <LinearLayout
         android:id="@+id/layout_left"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="start"
         android:orientation="horizontal"
-        android:visibility="gone"> <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/iv_friend_avatar"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginEnd="8dp"
-        android:scaleType="centerCrop"
-        android:src="@drawable/user"
-        app:shapeAppearanceOverlay="@style/CircularImageView" />
+        android:gravity="bottom"
+        android:visibility="gone">
 
-        <TextView
-            android:id="@+id/tv_left_message"
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/iv_friend_avatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/user"
+            app:shapeAppearanceOverlay="@style/CircularImageView" />
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/corners_login"
-            android:backgroundTint="#EFEFEF"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="10dp"
-            android:text="對方的訊息"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_left_message"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/corners_login"
+                android:backgroundTint="#EFEFEF"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:text="對方的訊息"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <!-- 🌟 縮圖完整呈現 (fitCenter) -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_left_image"
+                android:layout_width="120dp"
+                android:layout_height="160dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#F9F9F9"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/iv_left_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitCenter"
+                    android:padding="4dp" />
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- 🌟 右側：我傳送的穿搭卡片 -->
     <LinearLayout
         android:id="@+id/layout_right"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
         android:orientation="horizontal"
+        android:gravity="bottom"
         android:visibility="visible">
 
-        <TextView
-            android:id="@+id/tv_right_message"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/corners_login"
-            android:backgroundTint="@color/brand_primary"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="10dp"
-            android:text="我傳的訊息"
-            android:textColor="@color/white"
-            android:textSize="15sp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_right_message"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/corners_login"
+                android:backgroundTint="@color/brand_primary"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
+                android:text="我傳的訊息"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <!-- 🌟 縮圖完整呈現 (fitCenter) -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_right_image"
+                android:layout_width="120dp"
+                android:layout_height="160dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#F9F9F9"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/iv_right_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="fitCenter"
+                    android:padding="4dp" />
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>
