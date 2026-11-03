@@ -34,7 +34,7 @@ import tw.edu.pu.csim.s1120336.e_fit.Setting
 class Personal_Page : AppCompatActivity() {
 
     private lateinit var nameTextView: TextView
-    private lateinit var tvUserStats: TextView // 🌟 統計數據文字 (貼文 | 好友)
+    private lateinit var tvUserStats: TextView
     private lateinit var birthdayTextView: TextView
     private lateinit var signatureTextView: TextView
     private lateinit var circularImageView: ShapeableImageView
@@ -68,7 +68,7 @@ class Personal_Page : AppCompatActivity() {
         targetEmail = intent.getStringExtra("TARGET_EMAIL") ?: auth.currentUser?.email ?: ""
 
         nameTextView = findViewById(R.id.nameTextView)
-        tvUserStats = findViewById(R.id.tv_user_stats) // 🌟 綁定統計數據元件
+        tvUserStats = findViewById(R.id.tv_user_stats)
         birthdayTextView = findViewById(R.id.birthdayTextView)
         signatureTextView = findViewById(R.id.signatureTextView)
         circularImageView = findViewById(R.id.circularImageView)
@@ -114,14 +114,12 @@ class Personal_Page : AppCompatActivity() {
 
         fetchUserData(targetEmail)
         loadUserStyles(targetEmail)
-        loadUserStats(targetEmail) // 🌟 載入統計數據 (好友數與貼文數)
+        loadUserStats(targetEmail)
         checkPrivacyAndLoadPosts(targetEmail, isMe)
         setupNavigation(isMe)
     }
 
-    // 🌟 計算並顯示「貼文數」與「好友數」
     private fun loadUserStats(email: String) {
-        // 1. 取得好友數
         db.collection(email).document("friends").get().addOnSuccessListener { doc ->
             val friendsList = if (doc.exists()) {
                 doc.get("list") as? List<*> ?: emptyList<Any>()
@@ -130,12 +128,9 @@ class Personal_Page : AppCompatActivity() {
             }
             val friendCount = friendsList.size
 
-            // 2. 取得貼文數
             db.collection("AllPosts").whereEqualTo("userEmail", email).get()
                 .addOnSuccessListener { postsSnapshot ->
                     val postCount = postsSnapshot.size()
-
-                    // 更新 UI 顯示
                     tvUserStats.text = "貼文 $postCount  |  好友 $friendCount"
                 }
         }
@@ -237,6 +232,7 @@ class Personal_Page : AppCompatActivity() {
         }
     }
 
+    // 🌟 已修正漏掉的乘法符號
     private fun dpToPx(dp: Float): Float = dp * resources.displayMetrics.density
 
     private fun showEditDialog(field: String, title: String, target: TextView) {

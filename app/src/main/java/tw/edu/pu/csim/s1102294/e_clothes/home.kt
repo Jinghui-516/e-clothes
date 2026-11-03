@@ -7,14 +7,13 @@ import android.location.Geocoder
 import android.location.Location
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.app.ActivityCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -41,7 +40,6 @@ import java.util.*
 
 class home : AppCompatActivity() {
 
-    // Inner adapter class for match list
     class MatchAdapter(private var matchList: List<Match>) : RecyclerView.Adapter<MatchAdapter.MatchViewHolder>() {
 
         inner class MatchViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -85,30 +83,32 @@ class home : AppCompatActivity() {
 
     private lateinit var weatherService: WeatherService
     private lateinit var fusedLocationClient: FusedLocationProviderClient
+
+    // 卡片上方元件
+    private lateinit var layoutWeatherBg: ConstraintLayout
     private lateinit var locationTextView: TextView
+    private lateinit var tvCurrentTemp: TextView
+    private lateinit var ivMainWeather: ImageView
+    private lateinit var tvRainChance: TextView
+    private lateinit var tvUvIndex: TextView
 
-    private var currentTempForChat: Int = 25
+    // 🌟 穿搭提示元件
+    private lateinit var tvOutfitSuggestion: TextView
 
-    lateinit var today_morning_time: TextView
-    lateinit var today_morning_weather: ImageView
-    lateinit var today_morning_temperature: TextView
+    // 卡片下方 4 個時段預報元件
+    private lateinit var todayMorningTime: TextView
+    private lateinit var todayMorningWeather: ImageView
+    private lateinit var todayMorningTemperature: TextView
+    private lateinit var todayNightTime: TextView
+    private lateinit var todayNightWeather: ImageView
+    private lateinit var todayNightTemperature: TextView
+    private lateinit var tomorrowMorningTime: TextView
+    private lateinit var tomorrowMorningWeather: ImageView
+    private lateinit var tomorrowMorningTemperature: TextView
+    private lateinit var tomorrowNightTime: TextView
+    private lateinit var tomorrowNightWeather: ImageView
+    private lateinit var tomorrowNightTemperature: TextView
 
-    lateinit var today_night_time: TextView
-    lateinit var today_night_weather: ImageView
-    lateinit var today_night_temperature: TextView
-
-    lateinit var tomorrow_morning_time: TextView
-    lateinit var tomorrow_morning_weather: ImageView
-    lateinit var tomorrow_morning_temperature: TextView
-
-    lateinit var tomorrow_night_time: TextView
-    lateinit var tomorrow_night_weather: ImageView
-    lateinit var tomorrow_night_temperature: TextView
-
-    private val handler = Handler(Looper.getMainLooper())
-    lateinit var locationCity: String
-
-    lateinit var textView8: TextView
     private val matchList = mutableListOf<Match>()
     private lateinit var matchRecyclerView: RecyclerView
     private lateinit var matchAdapter: MatchAdapter
@@ -119,13 +119,11 @@ class home : AppCompatActivity() {
 
         profile = findViewById(R.id.profile)
         profile.setOnClickListener {
-            val intent1 = Intent(this, Personal_Page::class.java)
-            startActivity(intent1)
+            startActivity(Intent(this, Personal_Page::class.java))
         }
 
         bottomNavigationView = findViewById(R.id.bottom_navigation)
         bottomNavigationView.selectedItemId = R.id.nav_weather
-
         bottomNavigationView.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_weather -> true
@@ -157,88 +155,71 @@ class home : AppCompatActivity() {
             }
         }
 
-        locationCity = "臺北市"
-        locationTextView = findViewById(R.id.locationTextView)
+        layoutWeatherBg = findViewById(R.id.layout_weather_bg)
+        locationTextView = findViewById(R.id.tv_city)
+        tvCurrentTemp = findViewById(R.id.tv_current_temp)
+        ivMainWeather = findViewById(R.id.iv_main_weather)
+        tvRainChance = findViewById(R.id.tv_rain_chance)
+        tvUvIndex = findViewById(R.id.tv_uv_index)
+
+        // 🌟 綁定穿搭提示元件
+        tvOutfitSuggestion = findViewById(R.id.tv_outfit_suggestion)
+
+        todayMorningTime = findViewById(R.id.today_morning_time)
+        todayMorningWeather = findViewById(R.id.today_morning_weather)
+        todayMorningTemperature = findViewById(R.id.today_morning_temperature)
+
+        todayNightTime = findViewById(R.id.today_night_time)
+        todayNightWeather = findViewById(R.id.today_night_weather)
+        todayNightTemperature = findViewById(R.id.today_night_temperature)
+
+        tomorrowMorningTime = findViewById(R.id.tomorrow_morning_time)
+        tomorrowMorningWeather = findViewById(R.id.tomorrow_morning_weather)
+        tomorrowMorningTemperature = findViewById(R.id.tomorrow_morning_temperature)
+
+        tomorrowNightTime = findViewById(R.id.tomorrow_night_time)
+        tomorrowNightWeather = findViewById(R.id.tomorrow_night_weather)
+        tomorrowNightTemperature = findViewById(R.id.tomorrow_night_temperature)
+
+        weatherService = RetrofitClient.service
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                1
-            )
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1)
             return
         }
 
         val taiwanCities = mapOf(
-            "台北市" to "臺北市",
-            "新北市" to "新北市",
-            "桃園市" to "桃園市",
-            "台中市" to "臺中市",
-            "台南市" to "臺南市",
-            "高雄市" to "高雄市",
-            "基隆市" to "基隆市",
-            "新竹市" to "新竹市",
-            "嘉義市" to "嘉義市"
+            "台北市" to "臺北市", "新北市" to "新北市", "桃園市" to "桃園市", "台中市" to "臺中市",
+            "台南市" to "臺南市", "高雄市" to "高雄市", "基隆市" to "基隆市", "新竹市" to "新竹市", "嘉義市" to "嘉義市"
         )
 
-        fusedLocationClient.lastLocation
-            .addOnSuccessListener { location: Location? ->
-                if (location != null) {
-                    val latitude = location.latitude
-                    val longitude = location.longitude
-
-                    // 🌟 加入的 try-catch 防護網
-                    try {
-                        val geocoder = Geocoder(this, Locale.getDefault())
-                        val addresses = geocoder.getFromLocation(latitude, longitude, 1)
-                        if (addresses?.isNotEmpty() == true) {
-                            val city = addresses[0].adminArea
-                            val cityChinese = taiwanCities[city] ?: city
-                            locationTextView.text = cityChinese ?: "臺北市"
-                            getWeather(cityChinese ?: "臺北市")
-                        } else {
-                            locationTextView.text = "臺北市"
-                            getWeather("臺北市")
-                        }
-                    } catch (e: Exception) {
-                        Log.e("LocationError", "定位服務暫時無法使用: ${e.message}")
+        fusedLocationClient.lastLocation.addOnSuccessListener { location: Location? ->
+            if (location != null) {
+                try {
+                    val geocoder = Geocoder(this, Locale.getDefault())
+                    val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
+                    if (addresses?.isNotEmpty() == true) {
+                        val city = addresses[0].adminArea
+                        val cityChinese = taiwanCities[city] ?: city
+                        locationTextView.text = cityChinese ?: "臺北市"
+                        getWeather(cityChinese ?: "臺北市")
+                    } else {
                         locationTextView.text = "臺北市"
                         getWeather("臺北市")
                     }
-                } else {
+                } catch (e: Exception) {
                     locationTextView.text = "臺北市"
                     getWeather("臺北市")
                 }
+            } else {
+                locationTextView.text = "臺北市"
+                getWeather("臺北市")
             }
+        }
 
-        today_morning_time = findViewById(R.id.today_morning_time)
-        today_morning_weather = findViewById(R.id.today_morning_weather)
-        today_morning_temperature = findViewById(R.id.today_morning_temperature)
-
-        today_night_time = findViewById(R.id.today_night_time)
-        today_night_weather = findViewById(R.id.today_night_weather)
-        today_night_temperature = findViewById(R.id.today_night_temperature)
-
-        tomorrow_morning_time = findViewById(R.id.tomorrow_morning_time)
-        tomorrow_morning_weather = findViewById(R.id.tomorrow_morning_weather)
-        tomorrow_morning_temperature = findViewById(R.id.tomorrow_morning_temperature)
-
-        tomorrow_night_time = findViewById(R.id.tomorrow_night_time)
-        tomorrow_night_weather = findViewById(R.id.tomorrow_night_weather)
-        tomorrow_night_temperature = findViewById(R.id.tomorrow_night_temperature)
-
-        weatherService = RetrofitClient.service
         matchRecyclerView = findViewById(R.id.match_recycler_view)
-        matchRecyclerView.layoutManager = LinearLayoutManager(this)
-
+        matchRecyclerView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         matchAdapter = MatchAdapter(emptyList())
         matchRecyclerView.adapter = matchAdapter
 
@@ -248,40 +229,18 @@ class home : AppCompatActivity() {
     private fun fetchMatchDataFromFirestore() {
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser != null) {
-            val email = currentUser.email
             val db = FirebaseFirestore.getInstance()
-
-            if (email != null) {
-                db.collection(email)
-                    .get()
-                    .addOnSuccessListener { documents ->
-                        if (!documents.isEmpty) {
-                            for (document in documents) {
-                                val match = document.toObject(Match::class.java)
-                                if (match.isValid()) {
-                                    matchList.add(match)
-                                }
-                            }
-                            runOnUiThread {
-                                matchAdapter.updateMatches(matchList)
-                            }
+            db.collection(currentUser.email!!).get().addOnSuccessListener { documents ->
+                if (!documents.isEmpty) {
+                    for (document in documents) {
+                        val match = document.toObject(Match::class.java)
+                        if (match.isValid()) {
+                            matchList.add(match)
                         }
                     }
-                    .addOnFailureListener { e ->
-                        Log.e("MatchActivity", "Error fetching data: ${e.message}")
-                    }
+                    runOnUiThread { matchAdapter.updateMatches(matchList) }
+                }
             }
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            // Permission granted
         }
     }
 
@@ -294,92 +253,127 @@ class home : AppCompatActivity() {
 
                     val weatherResponse = response.body()
                     weatherResponse?.records?.location?.firstOrNull { it.locationName == locationCity }?.let { location ->
-                        location.weatherElement.forEach { weatherElement ->
-                            handleWeatherTimes(weatherElement.time)
+
+                        val forecastWx = mutableMapOf<Int, String>()
+                        val forecastT = mutableMapOf<Int, String>()
+
+                        // 🌟 宣告變數，用來傳遞給穿搭建議邏輯
+                        var currentCondition = ""
+                        var currentTemp = 25
+                        var currentPop = 0
+
+                        location.weatherElement.forEach { element ->
+                            val times = element.time
+                            when (element.elementName) {
+                                "Wx" -> {
+                                    times.firstOrNull()?.let {
+                                        currentCondition = it.parameter.parameterName
+                                        setWeatherImage(ivMainWeather, currentCondition)
+                                        updateWeatherBackground(currentCondition)
+                                    }
+                                    extractForecast(times, forecastWx)
+                                }
+                                "MaxT", "MinT" -> {
+                                    times.firstOrNull()?.let {
+                                        currentTemp = it.parameter.parameterName.toIntOrNull() ?: 25
+                                        tvCurrentTemp.text = "${currentTemp}°C"
+                                    }
+                                    if (forecastT.isEmpty()) {
+                                        extractForecast(times, forecastT)
+                                    }
+                                }
+                                "PoP", "PoP12h" -> {
+                                    times.firstOrNull()?.let {
+                                        currentPop = it.parameter.parameterName.toIntOrNull() ?: 0
+                                        tvRainChance.text = "${currentPop}%"
+                                    }
+                                }
+                                "UVI" -> {
+                                    times.firstOrNull()?.let {
+                                        tvUvIndex.text = getUviDescription(it.parameter.parameterName)
+                                    }
+                                }
+                            }
                         }
+
+                        applyForecastUI(forecastWx, forecastT)
+
+                        // 🌟 解析完畢後，執行穿搭推薦邏輯
+                        updateOutfitSuggestion(currentTemp, currentPop, currentCondition)
                     }
                 }
-
-                override fun onFailure(call: Call<WeatherResponse>, t: Throwable) {
-                    Log.e("WeatherError", "API call failed: ${t.message}")
-                }
+                override fun onFailure(call: Call<WeatherResponse>, t: Throwable) {}
             })
     }
 
-    private fun handleWeatherTimes(times: List<Time>) {
-        times.forEach { time ->
-            val startTime = time.startTime
-            val weatherCondition = time.parameter.parameterName
-            val temperature = time.parameter.parameterName
+    // 🌟 智慧穿搭推薦邏輯
+    private fun updateOutfitSuggestion(temp: Int, pop: Int, condition: String) {
+        var suggestion = "💡 穿搭小撇步：\n"
 
-            when {
-                isTargetTime(startTime, getCurrentDate(), "06:00") -> updateUI(today_morning_time, today_morning_temperature, today_morning_weather, startTime, temperature, weatherCondition)
-                isTargetTime(startTime, getCurrentDate(), "18:00") -> updateUI(today_night_time, today_night_temperature, today_night_weather, startTime, temperature, weatherCondition)
-                isTargetTime(startTime, getNextDate(), "06:00") -> updateUI(tomorrow_morning_time, tomorrow_morning_temperature, tomorrow_morning_weather, startTime, temperature, weatherCondition)
-                isTargetTime(startTime, getNextDate(), "18:00") -> updateUI(tomorrow_night_time, tomorrow_night_temperature, tomorrow_night_weather, startTime, temperature, weatherCondition)
-            }
+        // 溫度判斷
+        suggestion += when {
+            temp <= 15 -> "天氣寒冷，建議穿著厚外套、毛衣，並搭配圍巾保暖。"
+            temp in 16..20 -> "天氣微涼，建議洋蔥式穿搭，帶件防風外套或薄長袖。"
+            temp in 21..26 -> "氣溫舒適，適合穿長袖 T恤或薄衫，早晚微涼可備薄外套。"
+            else -> "天氣偏熱，建議穿著透氣排汗的短袖，並多補充水分。"
+        }
+
+        // 降雨與防曬判斷
+        if (pop >= 30 || condition.contains("雨")) {
+            suggestion += "\n☔ 降雨機率較高，出門記得帶把傘，建議穿著防水鞋款喔！"
+        } else if (condition.contains("晴") && temp > 25) {
+            suggestion += "\n🕶️ 陽光強烈，出門別忘了準備帽子或防曬外套！"
+        }
+
+        tvOutfitSuggestion.text = suggestion
+    }
+
+    private fun extractForecast(times: List<Time>, targetMap: MutableMap<Int, String>) {
+        for (i in times.indices) {
+            targetMap[i + 1] = times[i].parameter.parameterName
         }
     }
 
-    private fun isTargetTime(startTime: String, date: String, hour: String): Boolean {
-        return startTime.startsWith(date) && startTime.substring(11, 16) == hour
+    private fun applyForecastUI(forecastWx: Map<Int, String>, forecastT: Map<Int, String>) {
+        todayMorningTemperature.text = forecastT[1]?.let { "$it°C" } ?: "--°C"
+        forecastWx[1]?.let { setWeatherImage(todayMorningWeather, it) }
+
+        todayNightTemperature.text = forecastT[2]?.let { "$it°C" } ?: "--°C"
+        forecastWx[2]?.let { setWeatherImage(todayNightWeather, it) }
+
+        tomorrowMorningTemperature.text = forecastT[3]?.let { "$it°C" } ?: "--°C"
+        forecastWx[3]?.let { setWeatherImage(tomorrowMorningWeather, it) }
+
+        tomorrowNightTemperature.text = forecastT[4]?.let { "$it°C" } ?: "--°C"
+        forecastWx[4]?.let { setWeatherImage(tomorrowNightWeather, it) }
     }
 
-    private fun updateUI(timeView: TextView, tempView: TextView, weatherView: ImageView, startTime: String, temperature: String, weatherCondition: String) {
-        timeView.text = "${startTime.substring(0, 16)}  "
-        tempView.text = "$temperature ˚C"
-        setWeatherImage(weatherView, weatherCondition)
+    private fun updateWeatherBackground(condition: String) {
+        if (condition.contains("晴")) {
+            layoutWeatherBg.setBackgroundResource(R.drawable.bg_weather_sunny)
+        } else {
+            layoutWeatherBg.setBackgroundResource(R.drawable.bg_weather_cloudy)
+        }
+    }
 
-        if (timeView == today_morning_time) {
-            currentTempForChat = temperature.toIntOrNull() ?: 25
+    private fun getUviDescription(uviStr: String): String {
+        val uvi = uviStr.toIntOrNull() ?: 0
+        return when {
+            uvi in 0..2 -> "低量級"
+            uvi in 3..5 -> "中量級"
+            uvi in 6..7 -> "高量級"
+            uvi in 8..10 -> "過量級"
+            else -> "危險級"
         }
     }
 
     private fun setWeatherImage(imageView: ImageView, weatherCondition: String) {
-        when (weatherCondition) {
-            "多雲","陰天","多雲時陰有霧","多雲時陰晨霧","陰時多雲有霧","陰時多雲晨霧" -> imageView.setImageResource(R.drawable.cloudy)
-            "晴時多雲","多雲時晴","多雲時陰","陰時多雲","晴時多雲有霧","晴時多雲晨霧","多雲時晴有霧","多雲時晴晨霧" -> imageView.setImageResource(R.drawable.cloudy_and_sunny)
-            "多雲有霧","多雲晨霧","有霧","晨霧","陰有霧","陰晨霧" -> imageView.setImageResource(R.drawable.fog)
-            "雨天","晴午後陰短暫雨","晴午後陰短暫陣雨","陰短暫雨","陰短暫陣雨","陰午後短暫陣雨","多雲時陰有雨","多雲時陰陣雨","晴時多雲陣雨","多雲時晴陣雨","陰時多雲有雨","陰時多雲有陣雨","陰時多雲陣雨","陰有雨","陰有陣雨",
-            "陰雨","陰陣雨","陣雨","午後陣雨","有雨","多雲局部雨或雪有霧","多雲時陰局部雨或雪有霧","陰時多雲局部雨或雪有霧","陰局部雨或雪有霧","短暫雨或雪有霧","有雨或雪有霧","短暫陣雨有霧","短暫陣雨晨霧","短暫雨有霧",
-            "短暫雨晨霧","有雨有霧","陣雨有霧","短暫陣雨或雷雨有霧","陣雨或雷雨有霧"-> imageView.setImageResource(R.drawable.raining)
-            "多雲陣雨","多雲短暫雨","多雲短暫陣雨","午後短暫陣雨","短暫陣雨","多雲時晴短暫陣雨","多雲時晴短暫雨","晴時多雲短暫陣雨","晴短暫陣雨","短暫雨","多雲時陰短暫雨","多雲時陰短暫陣雨","陰時多雲短暫雨","陰時多雲短暫陣雨",
-            "晴午後多雲局部雨","晴午後多雲局部陣雨","晴午後多雲局部短暫雨","晴午後多雲局部短暫陣雨","晴午後多雲短暫雨","晴午後多雲短暫陣雨","晴午後局部雨","晴午後局部陣雨","晴午後局部短暫雨","晴午後局部短暫陣雨","晴午後陣雨",
-            "晴午後短暫雨","晴午後短暫陣雨","晴時多雲午後短暫陣雨","多雲午後局部雨","多雲午後局部陣雨","多雲午後局部短暫雨","多雲午後局部短暫陣雨","多雲午後陣雨","多雲午後短暫雨","多雲午後短暫陣雨","多雲時陰午後短暫陣雨",
-            "陰時多雲午後短暫陣雨","多雲時晴午後短暫陣雨","多雲局部雨","多雲局部陣雨","多雲局部短暫雨","多雲局部短暫陣雨","多雲時陰局部雨","多雲時陰局部陣雨","多雲時陰局部短暫雨","多雲時陰局部短暫陣雨","晴午後陰局部雨",
-            "晴午後陰局部陣雨","晴午後陰局部短暫雨","晴午後陰局部短暫陣雨","陰局部雨","陰局部陣雨","陰局部短暫雨","陰局部短暫陣雨","陰時多雲局部雨","陰時多雲局部陣雨","陰時多雲局部短暫雨","陰時多雲局部短暫陣雨","多雲有霧有局部雨",
-            "多雲有霧有局部陣雨","多雲有霧有局部短暫雨","多雲有霧有局部短暫陣雨","多雲有霧有陣雨","多雲有霧有短暫雨","多雲有霧有短暫陣雨","多雲局部雨有霧","多雲局部雨晨霧","多雲局部陣雨有霧","多雲局部陣雨晨霧","多雲局部短暫雨有霧",
-            "多雲局部短暫雨晨霧","多雲局部短暫陣雨有霧","多雲局部短暫陣雨晨霧","多雲陣雨有霧","多雲短暫雨有霧","多雲短暫雨晨霧","多雲短暫陣雨有霧","多雲短暫陣雨晨霧","有霧有短暫雨","有霧有短暫陣雨","多雲時陰有霧有局部雨","多雲時陰有霧有局部陣雨",
-            "多雲時陰有霧有局部短暫雨","多雲時陰有霧有局部開展陣雨","多雲時陰有霧有陣雨","多雲時陰有霧有短暫雨","多雲時陰有霧有短暫陣雨","多雲時陰局部雨有霧","多雲時陰局部陣雨有霧","多雲時陰局部短暫雨有霧","多雲時陰局部短暫陣雨有霧","多雲時陰陣雨有霧",
-            "多雲時陰短暫雨有霧","多雲時陰短暫雨晨霧","多雲時陰短暫陣雨有霧","多雲時陰短暫陣雨晨霧","陰有霧有陣雨","陰局部雨有霧","陰局部陣雨有霧","陰局部短暫陣雨有霧","陰時多雲有霧有局部雨","陰時多雲有霧有局部陣雨","陰時多雲有霧有局部短暫雨",
-            "陰時多雲有霧有局部短暫陣雨","陰時多雲有霧有陣雨","陰時多雲有霧有短暫雨","陰時多雲有霧有短暫陣雨","陰時多雲局部雨有霧","陰時多雲局部陣雨有霧","陰時多雲局部短暫雨有霧","陰時多雲局部邊際有霧","陰時多雲陣雨有霧","陰時多雲短暫雨有霧",
-            "陰時多雲短暫雨晨霧","陰時多雲短暫陣雨有霧","陰時多雲短暫陣雨晨霧","陰陣雨有霧","陰短暫雨有霧","陰短暫雨晨霧","陰短暫陣雨有霧","陰短暫陣雨晨霧"-> imageView.setImageResource(R.drawable.shower)
-            "多雲局部陣雨或雪","多雲時陰有雨或雪","多雲時陰短暫雨或雪","多雲短暫雨或雪","陰有雨或雪","陰時多雲有雨或雪","陰時多雲短暫雨或雪","陰短暫雨或雪","多雲時陰有雪","多雲時陰短暫雪","多雲短暫雪","陰有雪","陰時多雲有雪","陰時多雲短暫雪","陰短暫雪" -> imageView.setImageResource(R.drawable.snow)
-            "晴天","晴有霧","晴晨霧" -> imageView.setImageResource(R.drawable.sunny)
-            "多雲陣雨或雷雨","多雲短暫陣雨或雷雨","多雲短暫雷陣雨","多雲雷陣雨","短暫陣雨或雷雨後多雲","短暫雷陣雨後多雲","短暫陣雨或雷雨","晴時多雲短暫陣雨或雷雨","晴短暫陣雨或雷雨","多雲時晴短暫陣雨或雷雨","午後短暫雷陣雨","多雲時陰陣雨或雷雨","多雲時陰短暫陣雨或雷雨",
-            "多雲時陰短暫雷陣雨","多雲時陰雷陣雨", "晴陣雨或雷雨","晴時多雲陣雨或雷雨","多雲時晴陣雨或雷雨","陰時多雲有雷陣雨","陰時多雲陣雨或雷雨","陰時多雲短暫陣雨或雷雨","陰時多雲短暫雷陣雨","陰時多雲雷陣雨","陰有陣雨或雷雨","陰有雷陣雨","陰陣雨或雷雨",
-            "陰雷陣雨","晴午後陰短暫陣雨或雷雨","晴午後陰短暫雷陣雨", "陰短暫陣雨或雷雨","陰短暫雷陣雨","雷雨","陣雨或雷雨後多雲","陰陣雨或雷雨後多雲","陰短暫陣雨或雷雨後多雲","陰短暫雷陣雨後多雲","陰雷陣雨後多雲","雷陣雨後多雲","陣雨或雷雨","雷陣雨","午後雷陣雨",
-            "晴午後多雲陣雨或雷雨","晴午後多雲雷陣雨","晴午後陣雨或雷雨","晴午後雷陣雨","晴午後多雲局部陣雨或雷雨","晴午後多雲局部短暫陣雨或雷雨","晴午後多雲局部短暫雷陣雨","晴午後多雲局部雷陣雨","晴午後多雲短暫陣雨或雷雨","晴午後多雲短暫雷陣雨","晴午後局部短暫雷陣雨",
-            "晴午後局部雷陣雨","晴午後短暫雷陣雨","晴雷陣雨","晴時多雲雷陣雨","晴時多雲午後短暫雷陣雨","多雲午後局部陣雨或雷雨","多雲午後局部短暫陣雨或雷雨","多雲午後局部短暫雷陣雨","多雲午後局部雷陣雨","多雲午後陣雨或雷雨","多雲午後短暫陣雨或雷雨","多雲午後短暫雷陣雨",
-            "多雲午後雷陣雨","多雲時晴雷陣雨","多雲時晴午後短暫雷陣雨","多雲時陰午後短暫雷陣雨","陰時多雲午後短暫雷陣雨","陰午後短暫雷陣雨","多雲局部陣雨或雷雨","多雲局部短暫陣雨或雷雨","多雲局部短暫雷陣雨","多雲局部雷陣雨","多雲時陰局部陣雨或雷雨","多雲時陰局部短暫陣雨或雷雨",
-            "多雲時陰局部短暫雷陣雨","多雲時陰局部雷陣雨","晴午後陰局部陣雨或雷雨","晴午後陰局部短暫陣雨或雷雨","晴午後陰局部短暫雷陣雨","晴午後陰局部雷陣雨","陰局部陣雨或雷雨","陰局部短暫陣雨或雷雨","陰局部短暫雷陣雨","陰局部雷陣雨","陰時多雲局部陣雨或雷雨",
-            "陰時多雲局部短暫陣雨或雷雨","陰時多雲局部短暫雷陣雨","陰時多雲局部雷陣雨","多雲有陣雨或雷雨有霧","多雲有雷陣雨有霧","多雲有霧有陣雨或雷雨","多雲有霧有雷陣雨","多雲局部陣雨或雷雨有霧","多雲局部短暫陣雨或雷雨有霧","多雲局部短暫雷陣雨有霧",
-            "多雲局部雷陣雨有霧","多雲陣雨或雷雨有霧","多雲短暫陣雨或雷雨有霧","多雲短暫雷陣雨有霧","多雲雷陣雨有霧","多雲時晴短暫陣雨或雷雨有霧","多雲時陰有陣雨或雷雨有霧","多雲時陰有雷陣雨有霧","多雲時陰有霧有陣雨或雷雨","多雲時陰有霧有雷陣雨","多雲時陰局部陣雨或雷雨有霧",
-            "多雲時陰局部短暫陣雨或雷雨有霧","多雲時陰局部短暫雷陣雨有霧","多雲時陰局部雷陣雨有霧","多雲時陰陣雨或雷雨有霧","多雲時陰短暫陣雨或雷雨有霧","多雲時陰短暫雷陣雨有霧","多雲時陰雷陣雨有霧","陰局部陣雨或雷雨有霧","陰局部短暫陣雨或雷雨有霧","陰局部短暫雷陣雨有霧",
-            "陰局部雷陣雨有霧","陰時多雲有陣雨或雷雨有霧","陰時多雲有雷陣雨有霧","陰時多雲有霧有陣雨或雷雨","陰時多雲有霧有雷陣雨","陰時多雲局部陣雨或雷雨有霧","陰時多雲局部短暫陣雨或雷雨有霧","陰時多雲局部短暫雷陣雨有霧","陰時多雲局部雷陣雨有霧","陰時多雲陣雨或雷雨有霧",
-            "陰時多雲短暫陣雨或雷雨有霧","陰時多雲短暫雷陣雨有霧","陰時多雲雷陣雨有霧","陰短暫陣雨或雷雨有霧","陰短暫雷陣雨有霧","雷陣雨有霧"-> imageView.setImageResource(R.drawable.thunderstorm)
+        if (weatherCondition.contains("晴")) {
+            imageView.setImageResource(R.drawable.sunny)
+        } else if (weatherCondition.contains("雨")) {
+            imageView.setImageResource(R.drawable.raining)
+        } else {
+            imageView.setImageResource(R.drawable.cloudy)
         }
-    }
-
-    private fun getCurrentDate(): String {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        return dateFormat.format(Date())
-    }
-
-    private fun getNextDate(): String {
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DATE, 1)
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        return dateFormat.format(calendar.time)
     }
 }

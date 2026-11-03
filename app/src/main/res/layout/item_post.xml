@@ -13,10 +13,12 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- 🌟 頂部資訊列：大頭貼、名字、風格標籤 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:padding="12dp">
 
             <com.google.android.material.imageview.ShapeableImageView
@@ -36,22 +38,23 @@
                 android:text="載入中..."
                 android:textColor="#333333"
                 android:textStyle="bold" />
+
+            <!-- 🌟 橫向滾動的風格標籤區塊 -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_post_item_tags"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="horizontal"
+                android:clipToPadding="false"/>
         </LinearLayout>
 
+        <!-- 圖片輪播區塊 (已移除下方的 TabLayout 藍點) -->
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/viewPager_post_images"
             android:layout_width="match_parent"
             android:layout_height="380dp" />
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tab_layout_indicator"
-            android:layout_width="match_parent"
-            android:layout_height="20dp"
-            android:background="@android:color/transparent"
-            app:tabBackground="@drawable/indicator_selector"
-            app:tabGravity="center"
-            app:tabIndicatorHeight="0dp"
-            app:tabMaxWidth="12dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -102,13 +105,11 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
-            <!-- 🌟 這個 View 是彈簧，負責把後面的珍藏按鈕推到最右邊 -->
             <View
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <!-- 🌟 珍藏按鈕 -->
             <ImageView
                 android:id="@+id/btn_post_bookmark"
                 android:layout_width="26dp"

@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- 頂部導覽列 -->
         <LinearLayout
             android:id="@+id/header_layout"
             android:layout_width="match_parent"
@@ -82,11 +83,244 @@
             android:layout_below="@id/header_layout"
             android:background="@color/brand_primary" />
 
+        <!-- 🌟 完整 14 種風格的快篩標籤列 -->
+        <HorizontalScrollView
+            android:id="@+id/scroll_tags"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/header_divider"
+            android:scrollbars="none"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:background="@color/white"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/chip_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="全部"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white"
+                    android:background="@drawable/bg_tag_selected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_cool"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#帥氣"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_cute"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#可愛"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_daily"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#日常"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_casual"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#休閒"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_korean"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#韓系"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_japanese"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#日系"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_street"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#街頭"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_sport"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#運動"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_retro"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#復古"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_sweet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#甜美"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_minimalist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#簡約"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_elegant"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#氣質"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_y2k"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#Y2K"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/chip_formal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="#正式"
+                    android:textSize="13sp"
+                    android:textColor="#666666"
+                    android:background="@drawable/bg_tag_unselected"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- 貼文清單 RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/match_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/header_divider"
+            android:layout_below="@id/scroll_tags"
             android:layout_above="@id/bottom_navigation"
             android:padding="8dp"
             android:clipToPadding="false" />

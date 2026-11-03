@@ -41,6 +41,9 @@ class Match_home : AppCompatActivity() {
 
     private var postAdapter: PostAdapter? = null
 
+    // 記錄目前選中的標籤，預設為「全部」
+    private var currentSelectedTag = "全部"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_match_home)
@@ -67,59 +70,144 @@ class Match_home : AppCompatActivity() {
             showPostOptions()
         }
 
-        fetchPosts()
+        // 初始化 14 種頂部風格快篩按鈕事件
+        setupTagFilters()
+
+        // 載入貼文
+        fetchPosts(currentSelectedTag)
         setupNavigation()
     }
 
-    // 🌟 核心修改：加入好友與私人帳號的過濾機制
-    private fun fetchPosts() {
+    private fun setupTagFilters() {
+        val chipAll = findViewById<TextView>(R.id.chip_all)
+        val chipCool = findViewById<TextView>(R.id.chip_cool)
+        val chipCute = findViewById<TextView>(R.id.chip_cute)
+        val chipDaily = findViewById<TextView>(R.id.chip_daily)
+        val chipCasual = findViewById<TextView>(R.id.chip_casual)
+        val chipKorean = findViewById<TextView>(R.id.chip_korean)
+        val chipJapanese = findViewById<TextView>(R.id.chip_japanese)
+        val chipStreet = findViewById<TextView>(R.id.chip_street)
+        val chipSport = findViewById<TextView>(R.id.chip_sport)
+        val chipRetro = findViewById<TextView>(R.id.chip_retro)
+        val chipSweet = findViewById<TextView>(R.id.chip_sweet)
+        val chipMinimalist = findViewById<TextView>(R.id.chip_minimalist)
+        val chipElegant = findViewById<TextView>(R.id.chip_elegant)
+        val chipY2k = findViewById<TextView>(R.id.chip_y2k)
+        val chipFormal = findViewById<TextView>(R.id.chip_formal)
+
+        val chips = listOf(
+            chipAll, chipCool, chipCute, chipDaily, chipCasual,
+            chipKorean, chipJapanese, chipStreet, chipSport,
+            chipRetro, chipSweet, chipMinimalist, chipElegant,
+            chipY2k, chipFormal
+        )
+
+        chipAll.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "全部"; fetchPosts(currentSelectedTag) }
+        chipCool.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "帥氣"; fetchPosts(currentSelectedTag) }
+        chipCute.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "可愛"; fetchPosts(currentSelectedTag) }
+        chipDaily.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "日常"; fetchPosts(currentSelectedTag) }
+        chipCasual.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "休閒"; fetchPosts(currentSelectedTag) }
+        chipKorean.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "韓系"; fetchPosts(currentSelectedTag) }
+        chipJapanese.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "日系"; fetchPosts(currentSelectedTag) }
+        chipStreet.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "街頭"; fetchPosts(currentSelectedTag) }
+        chipSport.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "運動"; fetchPosts(currentSelectedTag) }
+        chipRetro.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "復古"; fetchPosts(currentSelectedTag) }
+        chipSweet.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "甜美"; fetchPosts(currentSelectedTag) }
+        chipMinimalist.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "簡約"; fetchPosts(currentSelectedTag) }
+        chipElegant.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "氣質"; fetchPosts(currentSelectedTag) }
+        chipY2k.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "Y2K"; fetchPosts(currentSelectedTag) }
+        chipFormal.setOnClickListener { updateChipSelection(it as TextView, chips); currentSelectedTag = "正式"; fetchPosts(currentSelectedTag) }
+    }
+
+    private fun updateChipSelection(selectedTextView: TextView, allChips: List<TextView>) {
+        for (chip in allChips) {
+            if (chip == selectedTextView) {
+                chip.setBackgroundResource(R.drawable.bg_tag_selected)
+                chip.setTextColor(android.graphics.Color.WHITE)
+            } else {
+                chip.setBackgroundResource(R.drawable.bg_tag_unselected)
+                chip.setTextColor(android.graphics.Color.parseColor("#666666"))
+            }
+        }
+    }
+
+    // 🌟 核心修改：已修正抓取個人標籤的正確路徑 ("profile" / "myStyles")
+    private fun fetchPosts(filterTag: String) {
         val myEmail = auth.currentUser?.email ?: return
 
-        // 1. 先取得我的好友名單
-        db.collection(myEmail).document("friends").get().addOnSuccessListener { friendsDoc ->
-            val myFriends = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
+        // 🚨 修正路徑：讀取 "profile" 文件，抓取 "myStyles" 欄位
+        db.collection(myEmail).document("profile").get().addOnSuccessListener { profileDoc ->
 
-            // 2. 取得全站所有人的隱私設定，建立對照表
-            db.collectionGroup("個人資料").get().addOnSuccessListener { profiles ->
-                val privacyMap = mutableMapOf<String, Boolean>()
-                for (doc in profiles) {
-                    val email = doc.reference.parent.id
-                    val isPrivate = doc.getBoolean("isPrivate") ?: false
-                    privacyMap[email] = isPrivate
-                }
+            // 抓取偏好標籤，並統一清除 "#" 符號，確保後續比對不會因為井字號失敗
+            val rawPreferredStyles = profileDoc.get("myStyles") as? List<String> ?: emptyList()
+            val myPreferredStyles = rawPreferredStyles.map { it.replace("#", "") }
 
-                // 3. 監聽 AllPosts，並即時過濾
-                db.collection("AllPosts")
-                    .orderBy("timestamp", Query.Direction.DESCENDING)
-                    .addSnapshotListener { value, error ->
-                        if (error != null || value == null) return@addSnapshotListener
+            db.collection(myEmail).document("friends").get().addOnSuccessListener { friendsDoc ->
+                val myFriends = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
 
-                        val posts = mutableListOf<Post>()
-                        for (doc in value) {
-                            val post = doc.toObject(Post::class.java)
-                            post.postId = doc.id
+                db.collectionGroup("個人資料").get().addOnSuccessListener { profiles ->
+                    val privacyMap = mutableMapOf<String, Boolean>()
+                    for (doc in profiles) {
+                        val email = doc.reference.parent.id
+                        val isPrivate = doc.getBoolean("isPrivate") ?: false
+                        privacyMap[email] = isPrivate
+                    }
 
-                            val postEmail = doc.getString("userEmail") ?: ""
+                    db.collection("AllPosts")
+                        .orderBy("timestamp", Query.Direction.DESCENDING)
+                        .addSnapshotListener { value, error ->
+                            if (error != null || value == null) return@addSnapshotListener
 
-                            val isPrivate = privacyMap[postEmail] ?: false
-                            val isMyFriend = myFriends.contains(postEmail)
-                            val isMe = (postEmail == myEmail)
+                            val posts = mutableListOf<Post>()
+                            for (doc in value) {
+                                val post = doc.toObject(Post::class.java)
+                                post.postId = doc.id
 
-                            // 🛡️ 隱私防護過濾：只有自己、公開帳號、或已是好友的私人帳號能顯示
-                            if (isMe || !isPrivate || isMyFriend) {
-                                posts.add(post)
+                                val postEmail = doc.getString("userEmail") ?: ""
+                                val styleTags = doc.get("styleTags") as? List<String> ?: emptyList()
+                                post.styleTags = styleTags
+
+                                val isPrivate = privacyMap[postEmail] ?: false
+                                val isMyFriend = myFriends.contains(postEmail)
+                                val isMe = (postEmail == myEmail)
+
+                                val isVisibleByPrivacy = isMe || !isPrivate || isMyFriend
+
+                                // 頂部快篩按鈕也統一清除 "#" 再過濾
+                                val cleanFilterTag = filterTag.replace("#", "")
+                                val cleanPostTags = styleTags.map { it.replace("#", "") }
+                                val isMatchTag = (cleanFilterTag == "全部" || cleanPostTags.contains(cleanFilterTag))
+
+                                if (isVisibleByPrivacy && isMatchTag) {
+                                    posts.add(post)
+                                }
+                            }
+
+                            // 🌟 【演算法優先推播核心：精準雙重排序】
+                            if (filterTag == "全部" && myPreferredStyles.isNotEmpty()) {
+
+                                // sortedWith 雙重排序：
+                                // 第一關 (compareByDescending)：比對貼文標籤與我的喜好是否有交集，有交集得 1 分，沒命中得 0 分 (優先排在最上面)
+                                // 第二關 (thenByDescending)：在同分的情況下，再依照時間 (timestamp) 最新到最舊排序
+                                val sortedPosts = posts.sortedWith(compareByDescending<Post> { post ->
+                                    val cleanPostTags = post.styleTags.map { it.replace("#", "") }
+                                    if (cleanPostTags.intersect(myPreferredStyles.toSet()).isNotEmpty()) 1 else 0
+                                }.thenByDescending { it.timestamp })
+
+                                posts.clear()
+                                posts.addAll(sortedPosts)
+                            }
+
+                            if (postAdapter == null) {
+                                postAdapter = PostAdapter(posts)
+                                matchRecyclerView.adapter = postAdapter
+                            } else {
+                                val recyclerViewState = matchRecyclerView.layoutManager?.onSaveInstanceState()
+                                postAdapter?.updateData(posts)
+                                matchRecyclerView.layoutManager?.onRestoreInstanceState(recyclerViewState)
                             }
                         }
-
-                        if (postAdapter == null) {
-                            postAdapter = PostAdapter(posts)
-                            matchRecyclerView.adapter = postAdapter
-                        } else {
-                            val recyclerViewState = matchRecyclerView.layoutManager?.onSaveInstanceState()
-                            postAdapter?.updateData(posts)
-                            matchRecyclerView.layoutManager?.onRestoreInstanceState(recyclerViewState)
-                        }
-                    }
+                }
             }
         }
     }

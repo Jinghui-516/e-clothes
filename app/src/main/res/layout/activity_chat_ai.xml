@@ -120,7 +120,7 @@
                         android:layout_marginEnd="8dp"
                         app:strokeColor="@color/brand_primary"/>
 
-                    <!-- 5. 特殊場合 (補齊) -->
+                    <!-- 5. 特殊場合 -->
                     <Button
                         android:id="@+id/btn_scenario_special"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
@@ -191,7 +191,8 @@
                 android:textSize="14sp"
                 android:layout_marginBottom="8dp"/>
 
-            <EditText
+            <!-- 🌟 升級為 AutoCompleteTextView，外觀不變，功能升級 -->
+            <AutoCompleteTextView
                 android:id="@+id/et_custom_scenario"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -200,7 +201,9 @@
                 android:paddingHorizontal="14dp"
                 android:textSize="14sp"
                 android:textColor="@color/text_primary"
-                android:layout_marginBottom="20dp"/>
+                android:layout_marginBottom="20dp"
+                android:completionThreshold="1"
+                android:inputType="text"/>
 
             <!-- 4. 地區選擇與日期選擇 -->
             <LinearLayout

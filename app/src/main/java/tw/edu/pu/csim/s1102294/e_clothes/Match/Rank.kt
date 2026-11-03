@@ -15,6 +15,7 @@ import com.bumptech.glide.Glide
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import java.util.Calendar
 
 import tw.edu.pu.csim.s1120336.e_fit.Community.Personal_Page
 import tw.edu.pu.csim.s1120336.e_fit.R
@@ -27,7 +28,7 @@ class Rank : AppCompatActivity() {
     lateinit var rankRecyclerView: RecyclerView
 
     private val db = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance() // 🌟 新增 Auth 來獲取自己的信箱
+    private val auth = FirebaseAuth.getInstance()
 
     data class RankData(
         val name: String = "",
@@ -76,61 +77,75 @@ class Rank : AppCompatActivity() {
         }
     }
 
-    // 🌟 全新的隱私過濾排行榜邏輯
     private fun fetchRealRankData() {
         val myEmail = auth.currentUser?.email ?: return
 
-        // 步驟 1：先取得「我的好友名單」
+        // 🌟 自動計算「本週一凌晨 00:00:00」的時間戳記
+        val calendar = Calendar.getInstance()
+        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
+        // 台灣/美國地區預設週日是一週的第一天，若是週日則往前退6天，否則直接設定為本週一
+        if (dayOfWeek == Calendar.SUNDAY) {
+            calendar.add(Calendar.DATE, -6)
+        } else {
+            calendar.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+        }
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+
+        val startOfWeekTimestamp = calendar.timeInMillis
+
         db.collection(myEmail).document("friends").get().addOnSuccessListener { friendsDoc ->
             val myFriends = friendsDoc.get("list") as? List<*> ?: emptyList<Any>()
 
-            // 步驟 2：取得全站所有人的「個人資料」，建立隱私對照表
             db.collectionGroup("個人資料").get().addOnSuccessListener { profiles ->
                 val privacyMap = mutableMapOf<String, Boolean>()
                 for (doc in profiles) {
-                    val email = doc.reference.parent.id // 信箱就是上一層資料夾名稱
+                    val email = doc.reference.parent.id
                     val isPrivate = doc.getBoolean("isPrivate") ?: false
                     privacyMap[email] = isPrivate
                 }
 
-                // 步驟 3：撈取所有貼文並進行隱私過濾
-                db.collection("AllPosts").get().addOnSuccessListener { documents ->
-                    val realRankList = mutableListOf<RankData>()
+                // 🌟 只抓取大於等於「本週一時間戳記」的貼文，實現每週自動歸零
+                db.collection("AllPosts")
+                    .whereGreaterThanOrEqualTo("timestamp", startOfWeekTimestamp)
+                    .get()
+                    .addOnSuccessListener { documents ->
+                        val realRankList = mutableListOf<RankData>()
 
-                    for (document in documents) {
-                        val userEmail = document.getString("userEmail") ?: ""
+                        for (document in documents) {
+                            val userEmail = document.getString("userEmail") ?: ""
 
-                        // 判斷狀態
-                        val isPrivate = privacyMap[userEmail] ?: false
-                        val isMyFriend = myFriends.contains(userEmail)
-                        val isMe = (userEmail == myEmail)
+                            val isPrivate = privacyMap[userEmail] ?: false
+                            val isMyFriend = myFriends.contains(userEmail)
+                            val isMe = (userEmail == myEmail)
 
-                        // 🛡️ 隱私過濾核心邏輯：
-                        // 如果是自己的貼文 -> 放行
-                        // 如果對方是公開帳號 -> 放行
-                        // 如果對方是私人帳號，但是是我的好友 -> 放行
-                        if (isMe || !isPrivate || isMyFriend) {
-                            val postId = document.id
-                            val name = document.getString("userName") ?: "匿名使用者"
-                            val caption = document.getString("caption") ?: ""
+                            if (isMe || !isPrivate || isMyFriend) {
+                                val postId = document.id
+                                val name = document.getString("userName") ?: "匿名使用者"
+                                val caption = document.getString("caption") ?: ""
 
-                            val imageUrls = document.get("imageUrls") as? List<*>
-                            val postImageUrl = imageUrls?.firstOrNull()?.toString() ?: ""
+                                val imageUrls = document.get("imageUrls") as? List<*>
+                                val postImageUrl = imageUrls?.firstOrNull()?.toString() ?: ""
 
-                            val likedBy = document.get("likedBy") as? List<*>
-                            val likesCount = likedBy?.size ?: 0
+                                val likedBy = document.get("likedBy") as? List<*>
+                                val likesCount = likedBy?.size ?: 0
 
-                            realRankList.add(RankData(name, caption, likesCount, postImageUrl, userEmail, postId))
+                                // 只有讚數大於 0 的貼文才允許加入排行榜
+                                if (likesCount > 0) {
+                                    realRankList.add(RankData(name, caption, likesCount, postImageUrl, userEmail, postId))
+                                }
+                            }
                         }
+
+                        // 🌟 排序並只取前 10 名
+                        val sortedRankList = realRankList
+                            .sortedByDescending { it.likesCount }
+                            .take(10)
+
+                        rankRecyclerView.adapter = RankAdapter(sortedRankList)
                     }
-
-                    // 排序並取前 10 名
-                    val sortedRankList = realRankList
-                        .sortedByDescending { it.likesCount }
-                        .take(10)
-
-                    rankRecyclerView.adapter = RankAdapter(sortedRankList)
-                }
             }
         }
     }
@@ -172,6 +187,7 @@ class Rank : AppCompatActivity() {
                 .into(holder.ivPostImage)
 
             holder.btnViewOutfit.setOnClickListener {
+                // 確保跳轉至最新的 PostDetailActivity (包含按讚、留言、珍藏功能)
                 val intent = Intent(holder.itemView.context, PostDetailActivity::class.java)
                 intent.putExtra("POST_ID", data.postId)
                 holder.itemView.context.startActivity(intent)
