@@ -50,11 +50,11 @@
                 android:clipToPadding="false"/>
         </LinearLayout>
 
-        <!-- 圖片輪播區塊 (已移除下方的 TabLayout 藍點) -->
+        <!-- 🌟 圖片輪播區塊 (已將高度從 380dp 縮小為 320dp，讓版面比例更精緻) -->
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/viewPager_post_images"
             android:layout_width="match_parent"
-            android:layout_height="380dp" />
+            android:layout_height="320dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
