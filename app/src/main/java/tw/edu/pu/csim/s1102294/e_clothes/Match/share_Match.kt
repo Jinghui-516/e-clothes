@@ -25,7 +25,10 @@ class share_Match : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var btnShare: TextView
 
-    // 🌟 宣告風格標籤的 Adapter
+    // 🌟 新增：記錄貼文類型 ("outfit" = 搭配貼文, "real" = 實體穿搭)
+    private var postType: String = "outfit"
+
+    // 宣告風格標籤的 Adapter
     private lateinit var tagAdapter: StyleTagAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,8 +41,11 @@ class share_Match : AppCompatActivity() {
         val btnCancel: TextView = findViewById(R.id.btn_cancel)
         progressBar = findViewById(R.id.upload_progress)
 
-        // 🌟 綁定風格標籤的 RecyclerView
+        // 綁定風格標籤的 RecyclerView
         val rvStyleTags: RecyclerView = findViewById(R.id.rv_style_tags)
+
+        // 🌟 接收貼文類型，若未傳遞則預設為 "outfit"
+        postType = intent.getStringExtra("post_type") ?: "outfit"
 
         // 1. 接收多張圖片的 Uri 列表
         val uriStrings = intent.getStringArrayListExtra("selected_images_uris")
@@ -48,7 +54,7 @@ class share_Match : AppCompatActivity() {
         // 2. 設定 RecyclerView 展示預覽圖片
         rvPreviews.adapter = ImagePreviewAdapter(imageUris)
 
-        // 🌟 3. 設定 14 種風格標籤
+        // 3. 設定 14 種風格標籤
         val styleList = listOf(
             "帥氣", "可愛", "日常", "休閒",
             "韓系", "日系", "街頭", "運動",
@@ -56,7 +62,7 @@ class share_Match : AppCompatActivity() {
             "Y2K", "正式"
         )
 
-        // 🌟 4. 設定兩欄式網格並綁定 TagAdapter
+        // 4. 設定兩欄式網格並綁定 TagAdapter
         rvStyleTags.layoutManager = GridLayoutManager(this, 2)
         tagAdapter = StyleTagAdapter(styleList)
         rvStyleTags.adapter = tagAdapter
@@ -66,7 +72,7 @@ class share_Match : AppCompatActivity() {
         // 5. 分享按鈕邏輯
         btnShare.setOnClickListener {
             val caption = etCaption.text.toString().trim()
-            val selectedTags = tagAdapter.selectedTags.toList() // 🌟 取得選中的標籤
+            val selectedTags = tagAdapter.selectedTags.toList()
 
             if (imageUris.isEmpty()) {
                 Toast.makeText(this, "請至少選擇一張照片", Toast.LENGTH_SHORT).show()
@@ -79,11 +85,11 @@ class share_Match : AppCompatActivity() {
             }
 
             btnShare.isEnabled = false
-            startMultiUpload(caption, selectedTags) // 🌟 將標籤傳遞給上傳流程
+            startMultiUpload(caption, selectedTags)
         }
     }
 
-    // 處理多張圖片上傳 (🌟 接收 selectedTags)
+    // 處理多張圖片上傳
     private fun startMultiUpload(caption: String, selectedTags: List<String>) {
         progressBar.visibility = View.VISIBLE
         val uploadedUrls = mutableListOf<String>()
@@ -97,7 +103,7 @@ class share_Match : AppCompatActivity() {
                 uploadCount++
 
                 if (uploadCount == imageUris.size) {
-                    saveToFirestore(caption, uploadedUrls, selectedTags) // 🌟 傳遞標籤
+                    saveToFirestore(caption, uploadedUrls, selectedTags)
                 }
             } else {
                 val ref = FirebaseStorage.getInstance().reference.child("posts/${UUID.randomUUID()}.jpg")
@@ -107,7 +113,7 @@ class share_Match : AppCompatActivity() {
                         uploadCount++
 
                         if (uploadCount == imageUris.size) {
-                            saveToFirestore(caption, uploadedUrls, selectedTags) // 🌟 傳遞標籤
+                            saveToFirestore(caption, uploadedUrls, selectedTags)
                         }
                     }
                 }.addOnFailureListener {
@@ -119,7 +125,7 @@ class share_Match : AppCompatActivity() {
         }
     }
 
-    // 發文時寫入 AllPosts (🌟 接收 selectedTags 並寫入資料庫)
+    // 發文時寫入 AllPosts
     private fun saveToFirestore(caption: String, imageUrls: List<String>, selectedTags: List<String>) {
         val email = auth.currentUser?.email
         if (email == null) {
@@ -148,7 +154,8 @@ class share_Match : AppCompatActivity() {
                 "likedBy" to listOf<String>(),
                 "commentCount" to 0,
                 "previewComments" to listOf<String>(),
-                "styleTags" to selectedTags // 🌟 完美寫入選擇的風格標籤
+                "styleTags" to selectedTags,
+                "postType" to postType // 🌟 寫入貼文類型 ("outfit" 或 "real")，供排行榜分類篩選
             )
 
             db.collection("AllPosts").add(postData).addOnSuccessListener {
@@ -186,7 +193,7 @@ class share_Match : AppCompatActivity() {
         override fun getItemCount() = uris.size
     }
 
-    // 🌟 新增：處理風格標籤點擊、變色、限制最多 5 個的 Adapter
+    // 處理風格標籤點擊、變色、限制最多 5 個的 Adapter
     inner class StyleTagAdapter(
         private val tags: List<String>,
         private val maxSelect: Int = 5
@@ -229,13 +236,13 @@ class share_Match : AppCompatActivity() {
 
         private fun updateButtonStyle(tv: TextView, isSelected: Boolean) {
             val bg = android.graphics.drawable.GradientDrawable()
-            bg.cornerRadius = 24f * tv.resources.displayMetrics.density // 設定圓角
+            bg.cornerRadius = 24f * tv.resources.displayMetrics.density
 
             if (isSelected) {
-                bg.setColor(android.graphics.Color.parseColor("#755746")) // 選中：咖啡色
+                bg.setColor(android.graphics.Color.parseColor("#755746"))
                 tv.setTextColor(android.graphics.Color.WHITE)
             } else {
-                bg.setColor(android.graphics.Color.parseColor("#F5F5F5")) // 未選：淺灰白
+                bg.setColor(android.graphics.Color.parseColor("#F5F5F5"))
                 tv.setTextColor(android.graphics.Color.parseColor("#666666"))
             }
             tv.background = bg

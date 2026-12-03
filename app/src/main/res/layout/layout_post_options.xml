@@ -23,11 +23,12 @@
         android:textStyle="bold"
         android:layout_marginBottom="24dp" />
 
+    <!-- 🌟 選項一：對應 Match_home.kt 的 btnExistingOutfit (從現有搭配分享) -->
     <LinearLayout
         android:id="@+id/option_photo"
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:background="@color/white"
+        android:background="@drawable/corners_login"
         android:backgroundTint="@color/white"
         android:gravity="center_vertical"
         android:paddingHorizontal="20dp"
@@ -38,18 +39,19 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:src="@android:drawable/ic_menu_gallery"
+            android:src="@drawable/ic_hanger"
             app:tint="@color/brand_primary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:text="選取手機照片"
+            android:text="從現有搭配分享"
             android:textColor="#556A7F"
             android:textSize="16sp" />
     </LinearLayout>
 
+    <!-- 🌟 選項二：對應 Match_home.kt 的 btnGalleryPhoto (從手機相簿選照片) -->
     <LinearLayout
         android:id="@+id/option_text"
         android:layout_width="match_parent"
@@ -65,14 +67,14 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:src="@android:drawable/ic_menu_edit"
+            android:src="@android:drawable/ic_menu_gallery"
             app:tint="@color/brand_primary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:text="直接撰寫文案"
+            android:text="從手機相簿選照片"
             android:textColor="#556A7F"
             android:textSize="16sp" />
     </LinearLayout>

@@ -11,6 +11,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -40,9 +41,20 @@ class Match_home : AppCompatActivity() {
     private val auth = FirebaseAuth.getInstance()
 
     private var postAdapter: PostAdapter? = null
-
-    // 記錄目前選中的標籤，預設為「全部」
     private var currentSelectedTag = "全部"
+
+    // 🌟 從手機相簿選取照片 -> 標記 post_type 為 "real" (實體穿搭)
+    private val pickGalleryImagesLauncher = registerForActivityResult(
+        ActivityResultContracts.GetMultipleContents()
+    ) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) {
+            val uriStringList = ArrayList(uris.map { it.toString() })
+            val intent = Intent(this, share_Match::class.java)
+            intent.putStringArrayListExtra("selected_images_uris", uriStringList)
+            intent.putExtra("post_type", "real")
+            startActivity(intent)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,10 +82,7 @@ class Match_home : AppCompatActivity() {
             showPostOptions()
         }
 
-        // 初始化 14 種頂部風格快篩按鈕事件
         setupTagFilters()
-
-        // 載入貼文
         fetchPosts(currentSelectedTag)
         setupNavigation()
     }
@@ -131,14 +140,10 @@ class Match_home : AppCompatActivity() {
         }
     }
 
-    // 🌟 核心修改：已修正抓取個人標籤的正確路徑 ("profile" / "myStyles")
     private fun fetchPosts(filterTag: String) {
         val myEmail = auth.currentUser?.email ?: return
 
-        // 🚨 修正路徑：讀取 "profile" 文件，抓取 "myStyles" 欄位
         db.collection(myEmail).document("profile").get().addOnSuccessListener { profileDoc ->
-
-            // 抓取偏好標籤，並統一清除 "#" 符號，確保後續比對不會因為井字號失敗
             val rawPreferredStyles = profileDoc.get("myStyles") as? List<String> ?: emptyList()
             val myPreferredStyles = rawPreferredStyles.map { it.replace("#", "") }
 
@@ -173,7 +178,6 @@ class Match_home : AppCompatActivity() {
 
                                 val isVisibleByPrivacy = isMe || !isPrivate || isMyFriend
 
-                                // 頂部快篩按鈕也統一清除 "#" 再過濾
                                 val cleanFilterTag = filterTag.replace("#", "")
                                 val cleanPostTags = styleTags.map { it.replace("#", "") }
                                 val isMatchTag = (cleanFilterTag == "全部" || cleanPostTags.contains(cleanFilterTag))
@@ -183,12 +187,7 @@ class Match_home : AppCompatActivity() {
                                 }
                             }
 
-                            // 🌟 【演算法優先推播核心：精準雙重排序】
                             if (filterTag == "全部" && myPreferredStyles.isNotEmpty()) {
-
-                                // sortedWith 雙重排序：
-                                // 第一關 (compareByDescending)：比對貼文標籤與我的喜好是否有交集，有交集得 1 分，沒命中得 0 分 (優先排在最上面)
-                                // 第二關 (thenByDescending)：在同分的情況下，再依照時間 (timestamp) 最新到最舊排序
                                 val sortedPosts = posts.sortedWith(compareByDescending<Post> { post ->
                                     val cleanPostTags = post.styleTags.map { it.replace("#", "") }
                                     if (cleanPostTags.intersect(myPreferredStyles.toSet()).isNotEmpty()) 1 else 0
@@ -216,17 +215,17 @@ class Match_home : AppCompatActivity() {
         val dialog = BottomSheetDialog(this)
         val view = LayoutInflater.from(this).inflate(R.layout.layout_post_options, null)
 
-        val btnPhoto = view.findViewById<LinearLayout>(R.id.option_photo)
-        val btnText = view.findViewById<LinearLayout>(R.id.option_text)
+        val btnExistingOutfit = view.findViewById<LinearLayout>(R.id.option_photo)
+        val btnGalleryPhoto = view.findViewById<LinearLayout>(R.id.option_text)
 
-        btnPhoto.setOnClickListener {
+        btnExistingOutfit.setOnClickListener {
             dialog.dismiss()
             fetchAndShowCategories()
         }
 
-        btnText.setOnClickListener {
+        btnGalleryPhoto.setOnClickListener {
             dialog.dismiss()
-            startActivity(Intent(this, share_Match::class.java))
+            pickGalleryImagesLauncher.launch("image/*")
         }
 
         dialog.setContentView(view)
@@ -304,11 +303,13 @@ class Match_home : AppCompatActivity() {
             (resources.displayMetrics.heightPixels * 0.85).toInt()
         )
 
+        // 🌟 從現有搭配選取 -> 標記 post_type 為 "outfit" (搭配貼文)
         recyclerView.adapter = OutfitSelectionAdapter(filteredOutfits.map { it.first }) { selectedUrl ->
             dialog.dismiss()
             val uriStringList = ArrayList(listOf(selectedUrl))
             val intent = Intent(this, share_Match::class.java)
             intent.putStringArrayListExtra("selected_images_uris", uriStringList)
+            intent.putExtra("post_type", "outfit")
             startActivity(intent)
         }
     }

@@ -32,11 +32,47 @@
         android:layout_below="@id/header_layout"
         android:background="@color/brand_primary" />
 
+    <!-- 🌟 雙榜單切換列 -->
+    <LinearLayout
+        android:id="@+id/rank_tab_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/header_divider"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
+
+        <TextView
+            android:id="@+id/tab_outfit_rank"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_tag_unselected"
+            android:gravity="center"
+            android:text="搭配貼文排行"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tab_real_rank"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_tag_unselected"
+            android:gravity="center"
+            android:text="實體穿搭排行"
+            android:textColor="#666666"
+            android:textSize="14sp" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rank_recycler_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/header_divider"
+        android:layout_below="@id/rank_tab_layout"
         android:layout_above="@id/bottom_navigation"
         android:padding="8dp" />
 
